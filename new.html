@@ -292,7 +292,6 @@
     }
     @media (min-width: 820px) { .mobile-stats-bar { display: none; } }
 
-    /* Source Slice Filter Chips inside SERP */
     .source-filter-row {
       display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none;
       margin-bottom: 14px; padding-bottom: 2px;
@@ -304,6 +303,13 @@
       cursor: pointer; white-space: nowrap;
     }
     .sf-chip.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+
+    .shard-loading-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 7px 13px; border-radius: 999px; margin-bottom: 12px;
+      background: #ecfdf5; border: 1px solid #a7f3d0; color: #047857;
+      font-size: 0.78rem; font-weight: 600;
+    }
 
     .serp-body {
       max-width: 1220px; margin: 0 auto; padding: 18px 20px 56px;
@@ -358,8 +364,8 @@
 
     .res-head { display: flex; align-items: center; gap: 10px; margin-bottom: 5px; min-width: 0; }
     .res-icon {
-      width: 26px; height: 26px; border-radius: 50%; background: #f1f5f9; border: 1px solid var(--border);
-      display: grid; place-items: center; font-size: 0.75rem; font-weight: 700; color: var(--brand-blue); flex-shrink: 0;
+      width: 26px; height: 26px; border-radius: 50%;
+      display: grid; place-items: center; font-size: 0.75rem; font-weight: 700; flex-shrink: 0;
     }
     .res-site { font-size: 0.81rem; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .res-link-url { font-size: 0.73rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -510,7 +516,7 @@
 
         <div class="search-wrap">
           <form class="search-pill" onsubmit="submitSearch(event, 'homeInput')">
-            <input id="homeInput" type="text" placeholder="Search web, code, Fastx shards or ask AI..." autocomplete="off"
+            <input id="homeInput" type="text" placeholder="Search 49,540+ Fastx pages, code &amp; web..." autocomplete="off"
                    oninput="onTypeAC('homeInput', 'homeAC')" onkeydown="handleACKeys(event, 'homeInput', 'homeAC')" />
             <button type="button" class="clear-btn" id="homeClear" onclick="clearInput('homeInput', 'homeAC')">&times;</button>
             <button type="button" class="mic-btn" id="homeMic" title="Voice Search" onclick="startVoice('homeInput', 'homeMic')">
@@ -698,7 +704,7 @@
     <div class="modal-box">
       <h3 style="margin:0 0 8px; font-family:var(--font-serif);">About Fastx Search</h3>
       <p style="font-size:0.88rem; color:var(--text-2);">
-        Fastx is a Pro hybrid search engine combining Fastx Shards (49,540+ TSV pages across 1,890 domains), live Web Articles, StackOverflow, GitHub, Wikipedia, Wikinews, Wikimedia Commons, Open-Meteo, and Dictionary APIs.
+        Fastx is a zero-cost hybrid search engine combining 49,540+ static TSV shards across 1,890 domains with live Web Articles, StackOverflow, GitHub, Wikipedia, Wikinews, Wikimedia Commons, Open-Meteo, and Dictionary APIs.
       </p>
       <p style="font-size:0.86rem; color:var(--text-2);">
         <strong>DMCA / Remove URL:</strong> Domain owners can request removal via the <code>shravan-info/fastx-data</code> repository.
@@ -711,83 +717,93 @@
 
   <script>
     /* ==========================================================================
-       0. FETCH WITH TIMEOUT (Prevents hanging on slow Indian 4G networks)
+       0. FETCH WITH TIMEOUT
        ========================================================================== */
-    async function fetchFast(url, timeoutMs = 4000) {
+    async function fetchFast(url, timeoutMs = 6000) {
       const ctrl = new AbortController();
       const id = setTimeout(() => ctrl.abort(), timeoutMs);
-      try {
-        return await fetch(url, { signal: ctrl.signal });
-      } finally {
-        clearTimeout(id);
-      }
+      try { return await fetch(url, { signal: ctrl.signal }); }
+      finally { clearTimeout(id); }
     }
 
     /* ==========================================================================
-       1. FASTX TSV SHARD ENGINE (jsDelivr CDN prioritized + Local + Raw fallback)
+       1. EXACT FASTX ENGINE (Matches q.js 1:1 + Verified Base URL Detection)
        ========================================================================== */
     const REPO_CDN = "https://cdn.jsdelivr.net/gh/shravan-info/fastx-data@main/";
     const REPO_RAW = "https://raw.githubusercontent.com/shravan-info/fastx-data/main/";
 
-    const FastxShardEngine = {
+    const STOP_WORDS = new Set([
+      "the","a","an","in","on","at","to","for","of","and","or","is","are","was","were",
+      "be","by","with","as","it","this","that","from","how","what","why","when","where",
+      "who","which","can","will","do","does","did","not","but","if","so","my","your",
+      "we","they","he","she"
+    ]);
+
+    const FastxEngine = {
       baseUrl: null,
       ready: false,
       initPromise: null,
       meta: { totalDocs: 49540, totalDomains: 1890, docShardSize: 200, idxHashLen: 3, idxMethod: "fnv1a", docsPerFolder: 100 },
       domains: [],
-      idxFileCache: new Map(),
-      docFileCache: new Map(),
-      detectedHashMode: localStorage.getItem("fastx_hash_mode") || null,
+      idxCache: new Map(),
+      docCache: new Map(),
       lastDiag: "",
 
       async init() {
-        if (this.ready) return;
+        if (this.ready) return true;
         if (this.initPromise) return this.initPromise;
+
         this.initPromise = (async () => {
-          const isLocalFile = location.protocol === "file:" || location.protocol === "content:" || location.protocol === "about:";
-          const candidates = isLocalFile ? [REPO_CDN, REPO_RAW] : ["./", REPO_CDN, REPO_RAW];
+          const isLocal = location.protocol === "file:" || location.protocol === "content:" || location.protocol === "about:";
+          // Check ./ ONLY if BOTH meta.json (with docShardSize) AND domains.json exist there!
+          const candidates = isLocal ? [REPO_CDN, REPO_RAW] : ["./", REPO_CDN, REPO_RAW];
 
           for (const base of candidates) {
             try {
-              const res = await fetchFast(base + "meta.json", 3500);
-              if (res.ok) {
-                this.meta = await res.json();
-                this.baseUrl = base;
-                break;
+              const [mRes, dRes] = await Promise.all([
+                fetchFast(base + "meta.json", 12000),
+                fetchFast(base + "domains.json", 15000)
+              ]);
+              if (mRes.ok && dRes.ok) {
+                const mJson = await mRes.json();
+                const dJson = await dRes.json();
+                const domArr = Array.isArray(dJson) ? dJson : Object.keys(dJson || {});
+                if (mJson && mJson.docShardSize && domArr.length > 0) {
+                  this.meta = mJson;
+                  this.domains = domArr.map(String);
+                  this.baseUrl = base;
+                  break;
+                }
               }
             } catch {}
           }
 
-          if (!this.baseUrl) this.baseUrl = REPO_CDN;
-
-          try {
-            const dRes = await fetchFast(this.baseUrl + "domains.json", 4500);
-            if (dRes.ok) {
-              const raw = await dRes.json();
-              this.domains = Array.isArray(raw) ? raw.map(String) : [];
-            }
-          } catch {}
-
           this.ready = true;
           this.updateStatusUI();
+          return Boolean(this.baseUrl);
         })();
         return this.initPromise;
       },
 
       updateStatusUI() {
         const pages = this.meta.totalDocs || 49540;
-        const doms = this.domains.length || this.meta.totalDomains || 1890;
+        const doms = this.domains.length || 0;
         const dot = document.getElementById("homeShardDot");
         const lbl = document.getElementById("homeShardLabel");
         if (dot) {
           dot.classList.remove("loading");
-          if (!this.domains.length) dot.classList.add("warn");
+          if (!doms) dot.classList.add("warn");
         }
-        if (lbl) lbl.textContent = this.domains.length ? `${pages.toLocaleString()} Shards Ready` : `Web + Wiki Ready`;
+        if (lbl) lbl.textContent = doms ? `${pages.toLocaleString()} Pages · ${doms.toLocaleString()} Sites` : `Live Web + Wiki Ready`;
+
         const big = document.getElementById("idxCountBig");
         const det = document.getElementById("idxStatusDetail");
         if (big) big.textContent = `${pages.toLocaleString()} Pages Indexed`;
-        if (det) det.textContent = `Source: ${this.baseUrl} | Domains loaded: ${this.domains.length} | Hash: ${this.detectedHashMode || "auto-probe"}`;
+        if (det) {
+          det.textContent = this.baseUrl
+            ? `Connected: ${this.baseUrl === "./" ? "Local Repo" : "jsDelivr CDN"} · ${doms.toLocaleString()} domains loaded`
+            : `Shards unreachable on current network — Live Web, Code & Wiki active`;
+        }
         this.renderDomainSample();
       },
 
@@ -795,10 +811,10 @@
         const box = document.getElementById("domainSampleList");
         if (!box) return;
         if (!this.domains.length) {
-          box.innerHTML = `<div class="diag-box">Could not load domains.json from ${escHtml(this.baseUrl)}. Live Web, Code, News &amp; Wiki search remain 100% active.</div>`;
+          box.innerHTML = `<div class="diag-box">Could not reach Fastx Shards CDN. Check internet connection. Web, Code &amp; Wiki remain active.</div>`;
           return;
         }
-        box.innerHTML = `<h3 style="margin:18px 0 10px;">Sample Indexed Domains (${this.domains.length.toLocaleString()})</h3>` +
+        box.innerHTML = `<h3 style="margin:18px 0 10px;">Indexed Websites (${this.domains.length.toLocaleString()})</h3>` +
           this.domains.slice(0, 20).map(dom => `
             <div class="list-card" onclick="executeSearch('${escHtml(dom.replace(/\.[a-z]+$/i, ""))}')">
               <div><div style="font-weight:600;">${escHtml(dom)}</div><div style="font-size:0.76rem;color:var(--muted);">https://${escHtml(dom)}</div></div>
@@ -807,230 +823,221 @@
           `).join("");
       },
 
-      getCandidateHashes(word) {
-        const len = this.meta.idxHashLen || 3;
-        const bytes = new TextEncoder().encode(word);
-
-        let fnv1a32 = 0x811c9dc5;
-        let fnv1_32 = 0x811c9dc5;
-        let fnv1a64 = 0xcbf29ce484222325n;
-
-        for (let i = 0; i < bytes.length; i++) {
-          const b = bytes[i];
-          fnv1a32 ^= b; fnv1a32 = Math.imul(fnv1a32, 0x01000193);
-          fnv1_32 = Math.imul(fnv1_32, 0x01000193); fnv1_32 ^= b;
-          fnv1a64 ^= BigInt(b); fnv1a64 = (fnv1a64 * 0x100000001b3n) & 0xffffffffffffffffn;
+      // Exact fnv1a from q.js
+      fnv1a(str) {
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
         }
-
-        const u32 = fnv1a32 >>> 0;
-        const hex32 = u32.toString(16).padStart(8, "0");
-        const hex1_32 = (fnv1_32 >>> 0).toString(16).padStart(8, "0");
-        const hex64 = fnv1a64.toString(16).padStart(16, "0");
-
-        const modes = {
-          fnv1a32_top: hex32.slice(0, len),
-          fnv1a32_bot: hex32.slice(-len),
-          fnv1a32_fold: (((u32 >>> 12) ^ u32) & 0xfff).toString(16).padStart(len, "0"),
-          fnv1_32_top: hex1_32.slice(0, len),
-          fnv1_32_bot: hex1_32.slice(-len),
-          fnv1a64_top: hex64.slice(0, len),
-          fnv1a64_bot: hex64.slice(-len)
-        };
-        if (/^[0-9a-f]{2,}$/.test(word)) {
-          modes.hex_prefix = word.slice(0, len).padEnd(len, "0");
-        }
-        return modes;
+        return (h >>> 0).toString(16).padStart(8, "0").slice(0, this.meta.idxHashLen || 3);
       },
 
-      async fetchIdxFile(hashStr) {
-        const path = `idx/${hashStr[0]}/${hashStr}.tsv`;
-        if (this.idxFileCache.has(path)) return this.idxFileCache.get(path);
+      // Exact tokenize from q.js
+      tokenize(q) {
+        return q.toLowerCase()
+          .replace(/[^\w\s]/g, " ")
+          .split(/\s+/)
+          .filter(t => t.length > 1 && !STOP_WORDS.has(t));
+      },
+
+      async fetchIdx(hash) {
+        if (this.idxCache.has(hash)) return this.idxCache.get(hash);
+        const path = `idx/${hash[0]}/${hash}.tsv`;
         try {
-          const res = await fetchFast(this.baseUrl + path, 3500);
-          if (!res.ok) { this.idxFileCache.set(path, null); return null; }
+          const res = await fetchFast(this.baseUrl + path, 15000);
+          if (!res.ok) { this.idxCache.set(hash, null); return null; }
           const text = await res.text();
           const map = new Map();
-          const lines = text.split(/\r?\n/);
+          const lines = text.split("\n");
           for (let i = 0; i < lines.length; i++) {
-            const tab = lines[i].indexOf("\t");
-            if (tab > 0) map.set(lines[i].slice(0, tab), lines[i].slice(tab + 1));
+            const line = lines[i].trim();
+            if (!line) continue;
+            const tab = line.indexOf("\t");
+            if (tab <= 0) continue;
+            const term = line.slice(0, tab);
+            const rawPairs = line.slice(tab + 1).split(",");
+            const postings = [];
+            for (let j = 0; j < rawPairs.length; j++) {
+              const colon = rawPairs[j].indexOf(":");
+              if (colon > 0) {
+                postings.push([+rawPairs[j].slice(0, colon), +rawPairs[j].slice(colon + 1) || 1]);
+              }
+            }
+            map.set(term, postings);
           }
-          this.idxFileCache.set(path, map);
+          this.idxCache.set(hash, map);
           return map;
         } catch {
-          this.idxFileCache.set(path, null);
+          this.idxCache.set(hash, null);
           return null;
         }
       },
 
-      async lookupTermPostings(word) {
-        const modes = this.getCandidateHashes(word);
-        if (this.detectedHashMode && modes[this.detectedHashMode]) {
-          const m = await this.fetchIdxFile(modes[this.detectedHashMode]);
-          if (m && m.has(word)) return m.get(word);
-          if (modes.hex_prefix) {
-            const mp = await this.fetchIdxFile(modes.hex_prefix);
-            if (mp && mp.has(word)) return mp.get(word);
-          }
-          return null;
-        }
-
-        const uniqueMap = new Map();
-        for (const [modeName, hStr] of Object.entries(modes)) {
-          if (!uniqueMap.has(hStr)) uniqueMap.set(hStr, modeName);
-        }
-        const entries = Array.from(uniqueMap.entries());
-        const maps = await Promise.all(entries.map(([h]) => this.fetchIdxFile(h)));
-        for (let i = 0; i < entries.length; i++) {
-          const m = maps[i];
-          if (m && m.has(word)) {
-            const matchedMode = entries[i][1];
-            if (matchedMode !== "hex_prefix") {
-              this.detectedHashMode = matchedMode;
-              localStorage.setItem("fastx_hash_mode", matchedMode);
-            }
-            return m.get(word);
-          }
-        }
-        return null;
-      },
-
-      getDocPath(docId) {
+      async fetchDocs(docIds) {
         const shardSize = this.meta.docShardSize || 200;
         const perFolder = this.meta.docsPerFolder || 100;
-        const shardIdx = Math.floor(docId / shardSize);
-        const folder = String(Math.floor(shardIdx / perFolder)).padStart(2, "0");
-        const file = String(shardIdx).padStart(4, "0") + ".tsv";
-        return `docs/${folder}/${file}`;
-      },
+        const byShard = new Map();
 
-      async fetchDocShard(path) {
-        if (this.docFileCache.has(path)) return this.docFileCache.get(path);
-        try {
-          const res = await fetchFast(this.baseUrl + path, 3500);
-          if (!res.ok) { this.docFileCache.set(path, null); return null; }
-          const text = await res.text();
-          const map = new Map();
-          const lines = text.split(/\r?\n/);
-          for (let i = 0; i < lines.length; i++) {
-            const line = lines[i];
-            if (!line) continue;
-            const cols = line.split("\t");
-            const id = parseInt(cols[0], 10);
-            if (Number.isNaN(id) || !cols[1]) continue;
-            const url = cols[1].trim();
-            let domain = "fastx-shard";
-            try { domain = new URL(url).hostname; } catch {}
-            map.set(id, {
-              id, url, domain,
-              title: (cols[2] || url).trim(),
-              desc: cols.slice(3).join(" ").replace(/\\n/g, " ").replace(/\s+/g, " ").trim().slice(0, 240),
-              source: "SHARD",
-              category: "shards"
-            });
-          }
-          this.docFileCache.set(path, map);
-          return map;
-        } catch {
-          this.docFileCache.set(path, null);
-          return null;
+        for (const id of docIds) {
+          const shardIdx = Math.floor(id / shardSize);
+          if (!byShard.has(shardIdx)) byShard.set(shardIdx, []);
+          byShard.get(shardIdx).push(id);
         }
-      },
 
-      async search(query) {
-        await this.init();
-        const raw = query.trim().toLowerCase();
-        if (!raw) return [];
+        const results = new Map();
+        const tasks = Array.from(byShard.keys()).map(async (shardIdx) => {
+          const folder = String(Math.floor(shardIdx / perFolder)).padStart(2, "0");
+          const shardStr = String(shardIdx).padStart(4, "0");
+          const path = `docs/${folder}/${shardStr}.tsv`;
 
-        const stopwords = new Set(["the", "is", "in", "at", "of", "and", "or", "to", "a", "an", "for", "on", "with", "what", "who", "how"]);
-        let tokens = raw.split(/[^a-z0-9\u0900-\u097F]+/).filter(t => t.length >= 2);
-        const meaningful = tokens.filter(t => !stopwords.has(t));
-        if (meaningful.length) tokens = meaningful;
-        tokens = Array.from(new Set(tokens)).slice(0, 4);
+          let shardMap = this.docCache.get(path);
+          if (shardMap === undefined) {
+            try {
+              const res = await fetchFast(this.baseUrl + path, 15000);
+              if (res.ok) {
+                const text = await res.text();
+                shardMap = new Map();
+                const lines = text.split("\n");
+                for (let i = 0; i < lines.length; i++) {
+                  const line = lines[i];
+                  if (!line) continue;
+                  const cols = line.split("\t");
+                  const id = +cols[0];
+                  if (Number.isNaN(id) || !cols[1]) continue;
+                  shardMap.set(id, {
+                    id,
+                    url: cols[1].trim(),
+                    title: (cols[2] || cols[1]).trim(),
+                    snippet: cols.slice(3).join(" ").replace(/\\n/g, " ").replace(/\s+/g, " ").trim()
+                  });
+                }
+              } else { shardMap = null; }
+            } catch { shardMap = null; }
+            this.docCache.set(path, shardMap);
+          }
 
-        const docScores = new Map();
-        if (tokens.length) {
-          const postingsList = await Promise.all(tokens.map(t => this.lookupTermPostings(t)));
-          for (let ti = 0; ti < postingsList.length; ti++) {
-            const pStr = postingsList[ti];
-            if (!pStr) continue;
-            const parts = pStr.split(",");
-            const limit = Math.min(parts.length, 2000);
-            for (let j = 0; j < limit; j++) {
-              const colon = parts[j].indexOf(":");
-              const docId = parseInt(colon > 0 ? parts[j].slice(0, colon) : parts[j], 10);
-              const tf = colon > 0 ? (parseInt(parts[j].slice(colon + 1), 10) || 1) : 1;
-              if (Number.isNaN(docId)) continue;
-              const prev = docScores.get(docId) || { score: 0, hits: 0 };
-              prev.hits += 1;
-              prev.score += 10 + Math.min(tf, 15);
-              docScores.set(docId, prev);
+          if (shardMap) {
+            for (const id of byShard.get(shardIdx)) {
+              const doc = shardMap.get(id);
+              if (doc) results.set(id, doc);
             }
           }
+        });
+
+        await Promise.all(tasks);
+        return results;
+      },
+
+      async search(query, limit = 20) {
+        await this.init();
+        if (!this.baseUrl) {
+          this.lastDiag = "Shards CDN unavailable";
+          return [];
         }
 
-        const topIds = Array.from(docScores.entries())
-          .sort((a, b) => (b[1].hits - a[1].hits) || (b[1].score - a[1].score))
-          .slice(0, 15)
-          .map(e => e[0]);
+        const terms = this.tokenize(query);
+        const rawLower = query.trim().toLowerCase();
+        const hashes = [...new Set(terms.map(t => this.fnv1a(t)))];
+        const idxMaps = await Promise.all(hashes.map(h => this.fetchIdx(h)));
 
-        const uniquePaths = Array.from(new Set(topIds.map(id => this.getDocPath(id))));
-        await Promise.all(uniquePaths.map(p => this.fetchDocShard(p)));
+        const docScores = new Map();
+        terms.forEach((term, ti) => {
+          const h = this.fnv1a(term);
+          const map = idxMaps[hashes.indexOf(h)];
+          if (!map) return;
+          const postings = map.get(term);
+          if (!postings) return;
 
-        const shardResults = [];
-        const seenUrls = new Set();
-        for (const id of topIds) {
-          const path = this.getDocPath(id);
-          const doc = this.docFileCache.get(path)?.get(id);
-          if (doc && !seenUrls.has(doc.url)) {
-            seenUrls.add(doc.url);
-            shardResults.push(doc);
+          for (let j = 0; j < postings.length; j++) {
+            const [id, tf] = postings[j];
+            const prev = docScores.get(id);
+            if (!prev) docScores.set(id, { score: tf, matchedTerms: 1 });
+            else { prev.score += tf; prev.matchedTerms++; }
           }
+        });
+
+        const ranked = [];
+        docScores.forEach((d, id) => {
+          let score = d.score;
+          if (d.matchedTerms > 1) score *= (1 + (d.matchedTerms - 1) * 1.5);
+          ranked.push({ id, score });
+        });
+        ranked.sort((a, b) => b.score - a.score);
+
+        const topIds = ranked.slice(0, limit * 2).map(r => r.id);
+        const docsMap = topIds.length ? await this.fetchDocs(topIds) : new Map();
+
+        const finalResults = [];
+        const seenUrls = new Set();
+        for (const r of ranked.slice(0, limit * 2)) {
+          const doc = docsMap.get(r.id);
+          if (!doc || seenUrls.has(doc.url)) continue;
+          seenUrls.add(doc.url);
+
+          let finalScore = r.score;
+          const tLow = doc.title.toLowerCase();
+          const uLow = doc.url.toLowerCase();
+          for (const t of terms) {
+            if (tLow.includes(t)) finalScore += 20;
+            if (uLow.includes(t)) finalScore += 10;
+          }
+
+          let dom = "fastx-shard";
+          try { dom = new URL(doc.url).hostname.replace(/^www\./, ""); } catch {}
+          finalResults.push({
+            title: doc.title,
+            url: doc.url,
+            domain: dom,
+            desc: doc.snippet.slice(0, 240) || `Indexed page on ${dom}`,
+            score: finalScore,
+            source: "SHARD",
+            category: "shards"
+          });
         }
+
+        finalResults.sort((a, b) => b.score - a.score);
+        const sliced = finalResults.slice(0, limit);
 
         // Domain matches from domains.json
-        const domainHits = [];
         for (const dom of this.domains) {
+          if (sliced.length >= limit) break;
           const dLow = dom.toLowerCase();
-          if (dLow.includes(raw) || tokens.some(t => t.length >= 3 && dLow.includes(t))) {
+          if (dLow.includes(rawLower) || terms.some(t => t.length >= 3 && dLow.includes(t))) {
             const u = "https://" + dom;
             if (!seenUrls.has(u)) {
               seenUrls.add(u);
-              domainHits.push({
-                title: `${dom} — Official Indexed Site`,
+              sliced.push({
+                title: `${dom} — Official Indexed Domain`,
                 url: u, domain: dom,
-                desc: `Verified domain indexed inside Fastx Shards (${dom}).`,
+                desc: `Verified domain indexed inside Fastx 50k Shards (${dom}).`,
                 source: "SHARD", category: "shards"
               });
             }
           }
-          if (domainHits.length >= 5) break;
         }
 
-        this.lastDiag = `Base=${this.baseUrl} | Domains=${this.domains.length} | Hash=${this.detectedHashMode || "none matched"} | TSV hits=${shardResults.length} | Domain hits=${domainHits.length}`;
-        return [...shardResults, ...domainHits];
+        this.lastDiag = `Base=${this.baseUrl === "./" ? "Local" : "jsDelivr CDN"} | Terms=[${terms.join(",")}] | Hashes=[${hashes.join(",")}] | Matched=${sliced.length}`;
+        return sliced;
       }
     };
 
     /* ==========================================================================
-       2. MULTI-SOURCE PRO WEB SEARCH (Web Articles + StackOverflow + GitHub + Wiki)
+       2. MULTI-SOURCE PRO WEB SEARCH
        ========================================================================== */
     async function fetchWebArticles(q) {
       try {
-        const r = await fetchFast(`https://hn.algolia.com/api/v1/search?query=${encodeURIComponent(q)}&tags=story&hitsPerPage=6`, 3500);
+        const r = await fetchFast(`https://hn.algolia.com/api/v1/search?query=${encodeURIComponent(q)}&tags=story&hitsPerPage=6`, 5000);
         if (!r.ok) return [];
         const d = await r.json();
         return (d.hits || []).filter(h => h.url && h.title).map(h => {
           let dom = "web";
           try { dom = new URL(h.url).hostname.replace(/^www\./, ""); } catch {}
           return {
-            title: h.title,
-            url: h.url,
-            domain: dom,
-            desc: h.story_text ? h.story_text.replace(/<[^>]+>/g, "").slice(0, 220) : `Featured web discussion & article from ${dom} (${h.points || 0} points, ${h.num_comments || 0} comments).`,
+            title: h.title, url: h.url, domain: dom,
+            desc: h.story_text ? h.story_text.replace(/<[^>]+>/g, "").slice(0, 220) : `Web article & discussion from ${dom} (${h.points || 0} points, ${h.num_comments || 0} comments).`,
             meta: `▲ ${h.points || 0} · 💬 ${h.num_comments || 0}`,
-            source: "WEB",
-            category: "web"
+            source: "WEB", category: "web"
           };
         });
       } catch { return []; }
@@ -1038,34 +1045,28 @@
 
     async function fetchStackOverflow(q) {
       try {
-        const r = await fetchFast(`https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&q=${encodeURIComponent(q)}&site=stackoverflow&pagesize=4`, 3500);
+        const r = await fetchFast(`https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&q=${encodeURIComponent(q)}&site=stackoverflow&pagesize=4`, 5000);
         if (!r.ok) return [];
         const d = await r.json();
         return (d.items || []).map(it => ({
-          title: decodeEntities(it.title),
-          url: it.link,
-          domain: "stackoverflow.com",
-          desc: `Tags: ${(it.tags || []).slice(0, 4).join(", ")} · ${it.is_answered ? "Verified Answer Available" : "Community Discussion"}`,
+          title: decodeEntities(it.title), url: it.link, domain: "stackoverflow.com",
+          desc: `Tags: ${(it.tags || []).slice(0, 4).join(", ")} · ${it.is_answered ? "Verified Answer Available" : "Discussion"}`,
           meta: `▲ ${it.score} · ${it.answer_count} answers`,
-          source: "Q&A",
-          category: "dev"
+          source: "Q&A", category: "dev"
         }));
       } catch { return []; }
     }
 
     async function fetchGitHubRepos(q) {
       try {
-        const r = await fetchFast(`https://api.github.com/search/repositories?q=${encodeURIComponent(q)}&sort=stars&per_page=4`, 3500);
+        const r = await fetchFast(`https://api.github.com/search/repositories?q=${encodeURIComponent(q)}&sort=stars&per_page=4`, 5000);
         if (!r.ok) return [];
         const d = await r.json();
         return (d.items || []).map(repo => ({
-          title: `${repo.full_name}`,
-          url: repo.html_url,
-          domain: "github.com",
+          title: repo.full_name, url: repo.html_url, domain: "github.com",
           desc: repo.description || "Open-source GitHub repository.",
           meta: `★ ${Number(repo.stargazers_count).toLocaleString()}${repo.language ? " · " + repo.language : ""}`,
-          source: "GITHUB",
-          category: "dev"
+          source: "GITHUB", category: "dev"
         }));
       } catch { return []; }
     }
@@ -1073,7 +1074,7 @@
     async function fetchWiki(q, lang, offset = 0) {
       const cleanQ = /^factpedia$/i.test(q) ? "महाराष्ट्र" : q;
       try {
-        const res = await fetchFast(`https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(cleanQ)}&srlimit=8&sroffset=${offset}&format=json&origin=*`, 4000);
+        const res = await fetchFast(`https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(cleanQ)}&srlimit=8&sroffset=${offset}&format=json&origin=*`, 5500);
         const d = await res.json();
         return {
           items: (d?.query?.search || []).map(x => ({
@@ -1081,8 +1082,7 @@
             url: `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(x.title.replace(/ /g, "_"))}`,
             domain: `${lang}.wikipedia.org`,
             desc: x.snippet.replace(/<[^>]+>/g, ""),
-            source: "WIKI",
-            category: "wiki"
+            source: "WIKI", category: "wiki"
           })),
           suggestion: d?.query?.searchinfo?.suggestion || ""
         };
@@ -1091,15 +1091,14 @@
 
     async function fetchNews(q) {
       try {
-        const res = await fetchFast(`https://en.wikinews.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=10&format=json&origin=*`, 4000);
+        const res = await fetchFast(`https://en.wikinews.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=10&format=json&origin=*`, 5500);
         const d = await res.json();
         return (d?.query?.search || []).map(x => ({
           title: x.title,
           url: `https://en.wikinews.org/wiki/${encodeURIComponent(x.title.replace(/ /g, "_"))}`,
           domain: "en.wikinews.org",
           desc: x.snippet.replace(/<[^>]+>/g, ""),
-          source: "NEWS",
-          category: "news"
+          source: "NEWS", category: "news"
         }));
       } catch { return []; }
     }
@@ -1107,7 +1106,7 @@
     async function fetchImages(q) {
       const cleanQ = /^factpedia$/i.test(q) ? "Maharashtra" : q;
       try {
-        const res = await fetchFast(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(cleanQ)}&gsrlimit=14&prop=imageinfo&iiprop=url&iiurlwidth=520&format=json&origin=*`, 4000);
+        const res = await fetchFast(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(cleanQ)}&gsrlimit=14&prop=imageinfo&iiprop=url&iiurlwidth=520&format=json&origin=*`, 5500);
         const d = await res.json();
         return Object.values(d?.query?.pages || {}).map(p => ({
           title: p.title.replace(/^File:/, "").replace(/\.[^.]+$/, ""),
@@ -1119,12 +1118,14 @@
     }
 
     /* ==========================================================================
-       3. STATE, SECURITY & SMART WIDGETS
+       3. HELPERS & SMART WIDGETS
        ========================================================================== */
     let currentQuery = "";
     let currentTab = "all";
     let sourceFilter = "all";
     let homeMode = "all";
+    let searchRunId = 0;
+    let shardsLoading = false;
     let acTimer = null;
     let acIdx = -1;
     let wikiOffset = 0;
@@ -1136,16 +1137,15 @@
         .replace(/&/g, "&amp;").replace(/</g, "&lt;")
         .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
     }
-    function decodeEntities(str) {
-      const t = document.createElement("textarea");
-      t.innerHTML = str || "";
-      return t.value;
-    }
+    function decodeEntities(str) { const t = document.createElement("textarea"); t.innerHTML = str || ""; return t.value; }
     function safeUrl(u) {
-      try {
-        const parsed = new URL(u, location.href);
-        return (parsed.protocol === "https:" || parsed.protocol === "http:") ? parsed.href : "#";
-      } catch { return "#"; }
+      try { const p = new URL(u, location.href); return (p.protocol === "https:" || p.protocol === "http:") ? p.href : "#"; }
+      catch { return "#"; }
+    }
+    function domainColors(dom) {
+      const palette = [["#dbeafe","#1d4ed8"],["#dcfce7","#047857"],["#fef3c7","#b45309"],["#f3e8ff","#7e22ce"],["#ffe4e6","#be123c"],["#cffafe","#0e7490"]];
+      let h = 0; for (let i = 0; i < dom.length; i++) h = (h * 31 + dom.charCodeAt(i)) | 0;
+      return palette[Math.abs(h) % palette.length];
     }
 
     function safeMathEval(expr) {
@@ -1179,7 +1179,7 @@
       if (fx) {
         const amt = parseFloat(fx[1]), from = fx[2].toUpperCase(), to = fx[3].toUpperCase();
         try {
-          const d = await (await fetchFast(`https://open.er-api.com/v6/latest/${from}`, 3500)).json();
+          const d = await (await fetchFast(`https://open.er-api.com/v6/latest/${from}`, 4500)).json();
           const rate = d?.rates?.[to];
           if (rate) {
             const out = (amt * rate).toFixed(2);
@@ -1200,10 +1200,10 @@
       if (/\bweather\b/i.test(q)) {
         const city = q.replace(/\b(weather|in|today|forecast|temperature)\b/gi, "").trim() || "Pune";
         try {
-          const g = await (await fetchFast(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&format=json`, 3500)).json();
+          const g = await (await fetchFast(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&format=json`, 4500)).json();
           const p = g?.results?.[0];
           if (p) {
-            const w = await (await fetchFast(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&timezone=auto`, 3500)).json();
+            const w = await (await fetchFast(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&timezone=auto`, 4500)).json();
             const c = w.current;
             return `<div class="smart-card">
               <div class="smart-kicker">WEATHER · ${escHtml(p.name)}, ${escHtml(p.country || "")}</div>
@@ -1217,7 +1217,7 @@
       const dict = q.match(/^(?:define|meaning of)\s+([a-zA-Z-]+)$/i);
       if (dict) {
         try {
-          const r = await fetchFast(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(dict[1])}`, 3500);
+          const r = await fetchFast(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(dict[1])}`, 4500);
           if (r.ok) {
             const e = (await r.json())[0];
             const audio = e.phonetics?.find(x => x.audio)?.audio || "";
@@ -1248,15 +1248,17 @@
     }
 
     /* ==========================================================================
-       4. SEARCH ORCHESTRATOR & INTERLEAVED RANKING
+       4. PROGRESSIVE HYBRID SEARCH ORCHESTRATOR
        ========================================================================== */
     async function executeSearch(query, tab = "all") {
       const q = (query || "").trim();
       if (!q) return;
+      const runId = ++searchRunId;
       currentQuery = q;
       currentTab = tab;
       sourceFilter = "all";
       wikiOffset = 0;
+      shardsLoading = true;
 
       document.getElementById("homeInput").value = q;
       document.getElementById("serpInput").value = q;
@@ -1274,9 +1276,17 @@
       const isMr = /[\u0900-\u097F]|factpedia|marathi/i.test(q);
       const lang = isMr ? "mr" : "en";
 
-      const [widget, shards, web, so, gh, wikiRes, newsRes, imgRes] = await Promise.all([
+      // Start Fastx Shards independently so slow 4G doesn't block Web/Wiki!
+      const shardPromise = FastxEngine.search(q, 20).then(shards => {
+        if (runId !== searchRunId) return;
+        shardsLoading = false;
+        serpState.shards = shards;
+        updateTelemetry(t0);
+        renderSERP();
+      });
+
+      const [widget, web, so, gh, wikiRes, newsRes, imgRes] = await Promise.all([
         buildSmartWidget(q),
-        FastxShardEngine.search(q),
         fetchWebArticles(q),
         fetchStackOverflow(q),
         fetchGitHubRepos(q),
@@ -1284,46 +1294,42 @@
         fetchNews(q),
         fetchImages(q)
       ]);
+      if (runId !== searchRunId) return;
 
-      const dt = Math.max(10, Math.round(performance.now() - t0));
       serpState = {
-        widget,
-        shards,
-        web,
-        dev: [...gh, ...so],
-        wiki: wikiRes.items,
-        suggestion: wikiRes.suggestion,
-        news: newsRes,
-        images: imgRes,
-        lang
+        ...serpState,
+        widget, web, dev: [...gh, ...so],
+        wiki: wikiRes.items, suggestion: wikiRes.suggestion,
+        news: newsRes, images: imgRes, lang
       };
 
-      const totalCount = shards.length + web.length + serpState.dev.length + wikiRes.items.length;
-      const statsTxt = `⚡ ${shards.length} Shards · ${web.length} Web · ${serpState.dev.length} Dev · ${wikiRes.items.length} Wiki · ${dt}ms`;
-      document.getElementById("serpStats").textContent = statsTxt;
-      document.getElementById("mobileStats").textContent = statsTxt;
-
+      updateTelemetry(t0);
       renderSERP();
+
       if (wikiRes.items.length && currentTab !== "images") loadKP(wikiRes.items[0].title, lang);
       else aside.innerHTML = "";
+
+      await shardPromise;
+    }
+
+    function updateTelemetry(t0) {
+      const dt = Math.max(10, Math.round(performance.now() - t0));
+      const txt = `⚡ ${serpState.shards.length} Shards${shardsLoading ? "…" : ""} · ${serpState.web.length} Web · ${serpState.dev.length} Dev · ${serpState.wiki.length} Wiki · ${dt}ms`;
+      document.getElementById("serpStats").textContent = txt;
+      document.getElementById("mobileStats").textContent = txt;
     }
 
     function interleaveAllResults() {
-      // Balanced Pro blend: Shards first -> top Wiki -> Web Articles -> Dev/Code -> remaining Wiki
       const seen = new Set();
       const out = [];
-      const pushUnique = (arr) => {
-        for (const r of arr) {
-          if (!seen.has(r.url)) { seen.add(r.url); out.push(r); }
-        }
-      };
-      pushUnique(serpState.shards.slice(0, 5));
-      pushUnique(serpState.wiki.slice(0, 2));
-      pushUnique(serpState.web);
-      pushUnique(serpState.dev.slice(0, 4));
-      pushUnique(serpState.shards.slice(5));
-      pushUnique(serpState.wiki.slice(2));
-      pushUnique(serpState.dev.slice(4));
+      const push = (arr) => { for (const r of arr) { if (!seen.has(r.url)) { seen.add(r.url); out.push(r); } } };
+      push(serpState.shards.slice(0, 6));
+      push(serpState.wiki.slice(0, 2));
+      push(serpState.web);
+      push(serpState.dev.slice(0, 4));
+      push(serpState.shards.slice(6));
+      push(serpState.wiki.slice(2));
+      push(serpState.dev.slice(4));
       return out;
     }
 
@@ -1357,6 +1363,9 @@
       }
 
       let html = "";
+      if (shardsLoading) {
+        html += `<div class="shard-loading-pill"><span class="status-dot loading"></span>Searching 49,540 Fastx Shards...</div>`;
+      }
       if (serpState.suggestion) {
         html += `<div class="did-you-mean">Did you mean: <button onclick="executeSearch('${escHtml(serpState.suggestion).replace(/'/g,"\\'")}')">${escHtml(serpState.suggestion)}</button></div>`;
       }
@@ -1392,8 +1401,8 @@
           </div>`).join("")}</div>`;
       }
 
-      if (currentTab === "shards" || sourceFilter === "shards") {
-        html += `<div class="diag-box">Shard Status: ${escHtml(FastxShardEngine.lastDiag || "Ready")}</div>`;
+      if ((currentTab === "shards" || sourceFilter === "shards") && !shardsLoading) {
+        html += `<div class="diag-box">${escHtml(FastxEngine.lastDiag || "Ready")}</div>`;
       }
 
       let list = [];
@@ -1407,7 +1416,7 @@
       else if (currentTab === "dev") list = [...serpState.dev, ...serpState.web];
       else if (currentTab === "news") list = [...serpState.news, ...serpState.web.slice(0, 4)];
 
-      if (!list.length) {
+      if (!list.length && !shardsLoading) {
         html += `<div class="smart-card"><div class="smart-sub">No matching results in this tab for “${escHtml(currentQuery)}”.</div></div>`;
       } else {
         html += list.map(renderResult).join("");
@@ -1424,9 +1433,10 @@
       const tagCls = clsMap[r.source] || "web";
       const label = r.source === "SHARD" ? "FASTX SHARD" : r.source;
       const letter = (r.domain || "F")[0].toUpperCase();
+      const [bg, fg] = domainColors(r.domain || "fastx");
       return `<article class="res-item">
         <div class="res-head">
-          <div class="res-icon">${escHtml(letter)}</div>
+          <div class="res-icon" style="background:${bg};color:${fg};">${escHtml(letter)}</div>
           <div style="min-width:0;">
             <div class="res-site">${escHtml(r.domain)}</div>
             <div class="res-link-url">${escHtml(r.url)}</div>
@@ -1449,16 +1459,8 @@
       if (more.items.length) { serpState.wiki = [...serpState.wiki, ...more.items]; renderSERP(); }
     }
 
-    function switchTab(tab) {
-      currentTab = tab;
-      sourceFilter = "all";
-      updateTabs();
-      renderSERP();
-      if (tab !== "images" && serpState.wiki.length) loadKP(serpState.wiki[0].title, serpState.lang);
-    }
-    function updateTabs() {
-      document.querySelectorAll(".stab").forEach(b => { if (b.dataset.tab) b.classList.toggle("active", b.dataset.tab === currentTab); });
-    }
+    function switchTab(tab) { currentTab = tab; sourceFilter = "all"; updateTabs(); renderSERP(); if (tab !== "images" && serpState.wiki.length) loadKP(serpState.wiki[0].title, serpState.lang); }
+    function updateTabs() { document.querySelectorAll(".stab").forEach(b => { if (b.dataset.tab) b.classList.toggle("active", b.dataset.tab === currentTab); }); }
 
     /* ==========================================================================
        5. MULTILINGUAL KNOWLEDGE PANEL
@@ -1466,7 +1468,7 @@
     async function loadKP(title, lang = "en") {
       const aside = document.getElementById("serpAside");
       try {
-        const res = await fetchFast(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`, 3500);
+        const res = await fetchFast(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`, 4500);
         if (!res.ok) { aside.innerHTML = ""; return; }
         const d = await res.json();
         const img = d.thumbnail?.source || "";
@@ -1491,7 +1493,7 @@
 
     async function switchKPLang(orig, target, cur) {
       try {
-        const r = await fetchFast(`https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(orig)}&prop=langlinks&lllang=${target}&format=json&origin=*`, 3500);
+        const r = await fetchFast(`https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(orig)}&prop=langlinks&lllang=${target}&format=json&origin=*`, 4500);
         const d = await r.json();
         const pages = Object.values(d?.query?.pages || {});
         loadKP(pages[0]?.langlinks?.[0]?.["*"] || cur, target);
@@ -1549,12 +1551,12 @@
       acTimer = setTimeout(async () => {
         const rows = [];
         const qLow = val.toLowerCase();
-        FastxShardEngine.domains.filter(d => d.toLowerCase().includes(qLow)).slice(0, 2)
+        FastxEngine.domains.filter(d => d.toLowerCase().includes(qLow)).slice(0, 2)
           .forEach(d => rows.push({ text: d, tag: "SHARD", isShard: true }));
         try {
           const isMr = /[\u0900-\u097F]/.test(val);
           const host = isMr ? "mr.wikipedia.org" : "en.wikipedia.org";
-          const r = await fetchFast(`https://${host}/w/api.php?action=opensearch&search=${encodeURIComponent(val)}&limit=5&format=json&origin=*`, 2500);
+          const r = await fetchFast(`https://${host}/w/api.php?action=opensearch&search=${encodeURIComponent(val)}&limit=5&format=json&origin=*`, 3000);
           const data = await r.json();
           (data[1] || []).forEach(t => {
             if (!rows.some(x => x.text.toLowerCase() === t.toLowerCase())) {
@@ -1574,11 +1576,7 @@
       }, 150);
     }
 
-    function pickAC(inpId, acId, text) {
-      document.getElementById(inpId).value = text;
-      document.getElementById(acId).classList.remove("open");
-      executeSearch(text);
-    }
+    function pickAC(inpId, acId, text) { document.getElementById(inpId).value = text; document.getElementById(acId).classList.remove("open"); executeSearch(text); }
     function handleACKeys(e, inpId, acId) {
       const box = document.getElementById(acId);
       const items = box.querySelectorAll(".ac-row");
@@ -1614,7 +1612,7 @@
       const isMr = /[\u0900-\u097F]|factpedia|marathi/i.test(query);
       const lang = isMr ? "mr" : "en";
       const [shards, web, wiki] = await Promise.all([
-        FastxShardEngine.search(query),
+        FastxEngine.search(query, 5),
         fetchWebArticles(query),
         fetchWiki(query, lang, 0)
       ]);
@@ -1622,7 +1620,7 @@
       let extract = "";
       if (wiki.items.length) {
         try {
-          const r = await fetchFast(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(wiki.items[0].title)}`, 3500);
+          const r = await fetchFast(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(wiki.items[0].title)}`, 4500);
           if (r.ok) extract = (await r.json()).extract || "";
         } catch {}
       }
@@ -1661,11 +1659,11 @@
 
     async function loadFooterPulse() {
       try {
-        const w = await (await fetchFast("https://api.open-meteo.com/v1/forecast?latitude=18.5204&longitude=73.8567&current=temperature_2m", 3500)).json();
+        const w = await (await fetchFast("https://api.open-meteo.com/v1/forecast?latitude=18.5204&longitude=73.8567&current=temperature_2m", 4500)).json();
         document.getElementById("homeWeatherVal").textContent = `${Math.round(w.current.temperature_2m)}°C`;
       } catch {}
       try {
-        const fx = await (await fetchFast("https://open.er-api.com/v6/latest/USD", 3500)).json();
+        const fx = await (await fetchFast("https://open.er-api.com/v6/latest/USD", 4500)).json();
         if (fx?.rates?.INR) document.getElementById("homeFxVal").textContent = `₹${fx.rates.INR.toFixed(2)}`;
       } catch {}
     }
@@ -1737,7 +1735,7 @@
       deferredPrompt = null; document.getElementById("installBtn").style.display = "none";
     }
 
-    FastxShardEngine.init();
+    FastxEngine.init();
     loadFooterPulse();
   </script>
 </body>
