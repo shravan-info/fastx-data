@@ -1,1063 +1,1843 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#ffffff" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#07090e" id="metaThemeColor" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="Fastx" />
+  <meta name="apple-mobile-web-app-title" content="Fastx Search" />
   <link rel="manifest" href="manifest.json" />
-  <title>Fastx</title>
+  <title>Fastx Search — Hybrid Web & AI Index</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+
   <style>
     :root {
-      --bg: #ffffff; --pill: #eef2f7; --surface: #f8f9fa; --text: #1f1f1f;
-      --muted: #5f6368; --border: #e0e3e7; --link: #1a0dab; --blue: #1a73e8;
-      --blue-soft: #d3e3fd; --blue-text: #041e49;
-      --ai-grad: linear-gradient(135deg, #4285f4, #9b72cb, #d96570);
+      --bg: #07090e;
+      --bg-glow-1: rgba(0, 229, 163, 0.09);
+      --bg-glow-2: rgba(56, 189, 248, 0.08);
+      --surface: #0e131d;
+      --surface-2: #151c2b;
+      --surface-hover: #1b2436;
+      --glass: rgba(11, 15, 24, 0.82);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.17);
+      --text: #f1f5f9;
+      --text-2: #94a3b8;
+      --muted: #64748b;
+      --accent: #00e5a3;
+      --accent-ink: #032118;
+      --accent-soft: rgba(0, 229, 163, 0.13);
+      --cyan: #38bdf8;
+      --indigo: #818cf8;
+      --amber: #fb923c;
+      --link: #38bdf8;
+      --link-hover: #00e5a3;
+      --shadow-lg: 0 22px 50px rgba(0, 0, 0, 0.55);
+      --shadow-sm: 0 6px 20px rgba(0, 0, 0, 0.35);
+      --radius-xl: 24px;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --font-display: "Space Grotesk", system-ui, -apple-system, sans-serif;
+      --font-sans: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, monospace;
     }
+
+    html[data-theme="light"] {
+      --bg: #f4f6f9;
+      --bg-glow-1: rgba(5, 150, 105, 0.08);
+      --bg-glow-2: rgba(2, 132, 199, 0.07);
+      --surface: #ffffff;
+      --surface-2: #edf1f7;
+      --surface-hover: #e4eaf3;
+      --glass: rgba(255, 255, 255, 0.88);
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.18);
+      --text: #0f172a;
+      --text-2: #475569;
+      --muted: #64748b;
+      --accent: #059669;
+      --accent-ink: #ffffff;
+      --accent-soft: rgba(5, 150, 105, 0.11);
+      --cyan: #0284c7;
+      --indigo: #4f46e5;
+      --amber: #ea580c;
+      --link: #0369a1;
+      --link-hover: #059669;
+      --shadow-lg: 0 20px 44px rgba(15, 23, 42, 0.1);
+      --shadow-sm: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
     html, body {
       margin: 0; padding: 0; width: 100%; overflow-x: hidden;
-      font-family: "Google Sans", Roboto, Arial, system-ui, -apple-system, sans-serif;
-      background: var(--bg); color: var(--text); line-height: 1.48;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 65% 45% at 20% -5%, var(--bg-glow-1), transparent 70%),
+        radial-gradient(ellipse 55% 40% at 85% 5%, var(--bg-glow-2), transparent 70%);
+      background-attachment: fixed;
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.55;
+      transition: background-color 0.25s ease, color 0.25s ease;
     }
-    body { padding-bottom: 74px; }
-    @media (min-width: 768px) { body { padding-bottom: 24px; } }
-    .screen { display: none; width: 100%; }
+
+    body { padding-bottom: 88px; }
+    @media (min-width: 820px) { body { padding-bottom: 32px; } }
+
+    button, input { font-family: inherit; color: inherit; }
+    a { color: inherit; }
+
+    .screen { display: none; width: 100%; animation: fadeSlide 0.2s ease-out; }
     .screen.active { display: block; }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
 
-    /* Top Header */
+    /* ============ TOP COMMAND HEADER ============ */
     .app-header {
-      display: flex; align-items: center; justify-content: space-between; padding: 12px 18px;
-      position: sticky; top: 0; background: rgba(255,255,255,0.96); backdrop-filter: blur(8px); z-index: 30;
+      position: sticky; top: 0; z-index: 40;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 20px;
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
     }
-    .header-left { display: flex; align-items: center; gap: 14px; }
-    .icon-btn {
-      background: none; border: none; padding: 6px; border-radius: 50%; cursor: pointer;
-      display: inline-flex; align-items: center; justify-content: center; color: #444746;
+    .app-header.hidden-on-serp { display: none; }
+
+    .brand-compact {
+      display: inline-flex; align-items: center; gap: 10px;
+      cursor: pointer; user-select: none; text-decoration: none;
     }
-    .icon-btn:hover { background: var(--surface); }
-    .desktop-nav { display: none; gap: 6px; align-items: center; }
+    .brand-name {
+      font-family: var(--font-display);
+      font-weight: 700; font-size: 1.18rem; letter-spacing: -0.04em;
+    }
+    .brand-name span {
+      background: linear-gradient(135deg, var(--accent), var(--cyan));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .index-pill {
+      display: none; align-items: center; gap: 6px;
+      font-family: var(--font-mono); font-size: 0.71rem;
+      padding: 4px 10px; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--text-2); cursor: pointer;
+    }
+    @media (min-width: 640px) { .index-pill { display: inline-flex; } }
+    .pulse-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.45} }
+
+    .desktop-nav { display: none; gap: 4px; align-items: center; background: var(--surface); padding: 4px; border-radius: 999px; border: 1px solid var(--border); }
+    @media (min-width: 820px) { .desktop-nav { display: flex; } }
     .d-nav-btn {
-      border: none; background: transparent; padding: 7px 14px; border-radius: 20px;
-      font-size: 0.88rem; color: var(--muted); cursor: pointer; font-weight: 500;
+      border: none; background: transparent; padding: 7px 14px; border-radius: 999px;
+      font-size: 0.84rem; font-weight: 500; color: var(--text-2); cursor: pointer;
+      transition: all 0.16s ease;
     }
-    .d-nav-btn:hover { background: var(--surface); color: var(--text); }
-    .d-nav-btn.active { background: var(--blue-soft); color: var(--blue-text); font-weight: 600; }
-    @media (min-width: 768px) { .desktop-nav { display: flex; } }
-    .avatar {
-      width: 34px; height: 34px; border-radius: 50%; background: #9c2758; color: #fff;
-      font-weight: 600; font-size: 1rem; display: flex; align-items: center; justify-content: center; cursor: pointer; user-select: none;
+    .d-nav-btn:hover { color: var(--text); background: var(--surface-2); }
+    .d-nav-btn.active { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .icon-btn {
+      width: 38px; height: 38px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--surface);
+      display: inline-flex; align-items: center; justify-content: center;
+      color: var(--text-2); cursor: pointer; transition: all 0.15s ease;
+    }
+    .icon-btn:hover { color: var(--text); border-color: var(--border-strong); background: var(--surface-2); }
+    .icon-btn.listening { color: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+    .install-chip {
+      display: none; border: 1px solid var(--accent); background: var(--accent-soft);
+      color: var(--accent); border-radius: 999px; padding: 7px 13px;
+      font-size: 0.8rem; font-weight: 600; cursor: pointer;
     }
 
-    /* Logo */
-    .logo {
-      font-size: 2.85rem; font-weight: 700; letter-spacing: -1.6px; text-align: center;
-      margin: 6px 0 18px; user-select: none; cursor: pointer;
+    .avatar-btn {
+      width: 38px; height: 38px; border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: linear-gradient(135deg, var(--surface-2), var(--surface));
+      font-family: var(--font-display); font-weight: 700; font-size: 0.95rem;
+      color: var(--accent); cursor: pointer; display: grid; place-items: center;
     }
-    .logo .b { color: #4285F4; } .logo .r { color: #EA4335; } .logo .y { color: #FBBC05; } .logo .g { color: #34A853; }
-    @media (min-width: 768px) { .logo { font-size: 3.6rem; margin-top: 24px; } }
 
-    /* Home Search & Autocomplete */
-    .home-main { max-width: 720px; margin: 0 auto; padding: 0 16px; width: 100%; }
-    .search-wrap { position: relative; width: 100%; }
-    .pill-search {
-      display: flex; align-items: center; background: var(--pill); border-radius: 36px;
-      padding: 8px 14px 8px 20px; height: 56px; gap: 8px; width: 100%;
-    }
-    .pill-search:focus-within { background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,0.12); border: 1px solid var(--border); }
-    .pill-search input { flex: 1; border: none; outline: none; background: transparent; font-size: 1.08rem; color: var(--text); min-width: 0; }
-    .ac-box {
-      position: absolute; top: calc(100% + 4px); left: 0; right: 0; background: #fff; border-radius: 20px;
-      box-shadow: 0 6px 20px rgba(0,0,0,0.14); border: 1px solid var(--border); z-index: 60; display: none; overflow: hidden;
-    }
-    .ac-row { display: flex; align-items: center; padding: 11px 18px; cursor: pointer; font-size: 0.95rem; }
-    .ac-row:hover { background: var(--surface); }
-    .ac-row span.sub { margin-left: auto; font-size: 0.74rem; color: var(--muted); }
+    /* ============ HOME HERO & OMNI COMMAND BAR ============ */
+    .home-wrap { max-width: 980px; margin: 0 auto; padding: 28px 18px 24px; width: 100%; }
+    @media (min-width: 768px) { .home-wrap { padding-top: 52px; } }
 
-    /* Action Pills */
-    .action-pills { display: flex; gap: 10px; margin-top: 14px; justify-content: center; width: 100%; }
-    .act-pill {
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: #f1f4f9;
-      border: none; border-radius: 28px; height: 46px; padding: 0 20px; font-size: 0.94rem; font-weight: 500; color: #1f1f1f; cursor: pointer;
+    .hero-block { text-align: center; max-width: 760px; margin: 0 auto 28px; }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 5px 14px; border-radius: 999px;
+      background: var(--surface); border: 1px solid var(--border);
+      font-family: var(--font-mono); font-size: 0.74rem; color: var(--text-2);
+      margin-bottom: 18px;
     }
-    .act-pill.wide { flex: 1.4; max-width: 210px; } .act-pill.sq { flex: 1; max-width: 130px; }
-    .act-pill:hover { background: #e4eaf3; }
+    .hero-badge strong { color: var(--accent); font-weight: 600; }
 
-    /* Horizontal Strip */
-    .cards-strip { display: flex; gap: 10px; overflow-x: auto; padding: 18px 2px 8px; scrollbar-width: none; width: 100%; }
-    .cards-strip::-webkit-scrollbar { display: none; }
-    .mini-card {
-      min-width: 168px; border: 1px solid var(--border); border-radius: 16px;
-      padding: 11px 13px; background: #fff; cursor: pointer; flex-shrink: 0;
+    .hero-title {
+      font-family: var(--font-display); font-weight: 700;
+      font-size: clamp(2rem, 5vw, 3.25rem);
+      line-height: 1.08; letter-spacing: -0.04em; margin: 0 0 10px;
     }
-    .mini-card:hover { background: var(--surface); }
-    .mini-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: var(--muted); margin-bottom: 6px; }
-    .mini-badge { background: #f1f3f4; color: #3c4043; padding: 2px 8px; border-radius: 12px; font-size: 0.72rem; font-weight: 500; }
-    .mini-badge.live { background: #e6f4ea; color: #137333; }
-    .mini-title { font-size: 0.9rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .mini-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
-
-    /* Discover Feed */
-    .discover-head { display: flex; justify-content: space-between; margin: 14px 0 10px; font-size: 0.84rem; color: var(--muted); }
-    .discover-grid { display: grid; grid-template-columns: 1fr; gap: 18px; width: 100%; }
-    @media (min-width: 768px) { .discover-grid { grid-template-columns: 1fr 1fr; } }
-    .feed-card { border-bottom: 1px solid #f1f3f4; padding-bottom: 16px; cursor: pointer; width: 100%; }
-    @media (min-width: 768px) {
-      .feed-card { border: 1px solid var(--border); border-radius: 16px; overflow: hidden; padding-bottom: 14px; }
-      .feed-card .feed-body { padding: 0 14px; }
+    .hero-title .grad {
+      background: linear-gradient(120deg, var(--accent) 0%, var(--cyan) 55%, var(--indigo) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     }
-    .feed-img { width: 100%; height: 200px; object-fit: cover; border-radius: 14px; background: #eef2f7; display: block; }
-    @media (min-width: 768px) { .feed-img { border-radius: 0; height: 175px; } }
-    .feed-title { font-size: 1.06rem; font-weight: 500; margin: 10px 0 6px; line-height: 1.35; }
-    .feed-meta { display: flex; gap: 8px; font-size: 0.78rem; color: var(--muted); }
-
-    /* SERP (Google Results Screen - Bug-Free) */
-    .serp-header { border-bottom: 1px solid var(--border); background: #fff; padding: 12px 16px 0; position: sticky; top: 0; z-index: 35; }
-    .serp-top { display: flex; align-items: center; gap: 14px; max-width: 1220px; margin: 0 auto; width: 100%; }
-    .serp-logo { font-size: 1.55rem; font-weight: 700; letter-spacing: -1px; cursor: pointer; flex-shrink: 0; }
-    .serp-logo .b { color: #4285F4; } .serp-logo .r { color: #EA4335; } .serp-logo .y { color: #FBBC05; } .serp-logo .g { color: #34A853; }
-    .serp-searchbar {
-      flex: 1; max-width: 680px; display: flex; align-items: center; background: #fff;
-      border: 1px solid var(--border); border-radius: 26px; padding: 6px 14px; box-shadow: 0 1px 5px rgba(32,33,36,0.1); gap: 8px; min-width: 0;
+    .hero-sub {
+      color: var(--text-2); font-size: 0.98rem; margin: 0 auto; max-width: 560px;
     }
-    .serp-searchbar input { flex: 1; border: none; outline: none; font-size: 0.98rem; min-width: 0; }
-    .serp-tabs { display: flex; gap: 20px; max-width: 1220px; margin: 10px auto 0; padding-left: 88px; overflow-x: auto; scrollbar-width: none; }
-    .serp-tabs::-webkit-scrollbar { display: none; }
-    @media (max-width: 767px) { .serp-tabs { padding-left: 4px; gap: 16px; } }
-    .stab { padding: 8px 2px 10px; font-size: 0.88rem; color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; font-weight: 500; }
-    .stab.active { color: var(--blue); border-bottom-color: var(--blue); font-weight: 600; }
 
-    .serp-body {
-      max-width: 1220px; margin: 0 auto; padding: 16px; width: 100%;
-      display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); gap: 40px;
+    /* Mode Switcher Tabs above Search */
+    .intent-bar {
+      display: flex; justify-content: center; flex-wrap: wrap; gap: 6px;
+      margin: 0 auto 14px; max-width: 760px;
     }
-    .serp-body.full-grid { grid-template-columns: 1fr; }
-    @media (max-width: 960px) { .serp-body { grid-template-columns: 1fr; gap: 20px; } }
-    .serp-main-col { min-width: 0; width: 100%; }
+    .intent-btn {
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text-2); border-radius: 999px;
+      padding: 6px 14px; font-size: 0.82rem; font-weight: 500;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      transition: all 0.16s ease;
+    }
+    .intent-btn:hover { border-color: var(--border-strong); color: var(--text); }
+    .intent-btn.active {
+      background: var(--accent-soft); border-color: var(--accent);
+      color: var(--accent); font-weight: 600;
+    }
 
-    .lang-pill-info { font-size: 0.82rem; color: var(--muted); margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .lang-chip { background: #eef2f7; color: #1f1f1f; padding: 2px 9px; border-radius: 12px; font-size: 0.76rem; font-weight: 500; }
+    /* Omni Search Container */
+    .search-dock { position: relative; max-width: 760px; margin: 0 auto; z-index: 30; }
+    .omni-box {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 20px; padding: 8px 10px 8px 16px;
+      min-height: 62px;
+      box-shadow: var(--shadow-lg);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .omni-box:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow-lg);
+    }
+    .omni-box input {
+      flex: 1; min-width: 0; border: none; outline: none; background: transparent;
+      font-size: 1.04rem; color: var(--text);
+    }
+    .omni-box input::placeholder { color: var(--muted); }
+    .kbd-hint {
+      display: none; font-family: var(--font-mono); font-size: 0.72rem;
+      padding: 3px 7px; border-radius: 6px; background: var(--surface-2);
+      border: 1px solid var(--border); color: var(--muted);
+    }
+    @media (min-width: 640px) { .kbd-hint { display: inline-block; } }
+
+    .omni-go {
+      height: 42px; padding: 0 18px; border: none; border-radius: 13px;
+      background: linear-gradient(135deg, var(--accent), var(--cyan));
+      color: #031f17; font-weight: 700; font-size: 0.88rem;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      flex-shrink: 0; transition: transform 0.12s ease, filter 0.15s ease;
+    }
+    .omni-go:hover { filter: brightness(1.06); }
+    .omni-go:active { transform: scale(0.97); }
+    @media (max-width: 520px) { .omni-go span { display: none; } .omni-go { padding: 0 13px; } }
+
+    .clear-x {
+      display: none; background: transparent; border: none; color: var(--muted);
+      cursor: pointer; padding: 4px 6px; font-size: 1.1rem; line-height: 1;
+    }
+    .clear-x.show { display: inline-block; }
+
+    /* Autocomplete Dropdown */
+    .ac-panel {
+      position: absolute; top: calc(100% + 8px); left: 0; right: 0;
+      background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: 18px; box-shadow: var(--shadow-lg);
+      overflow: hidden; display: none; z-index: 60;
+    }
+    .ac-panel.open { display: block; }
+    .ac-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 16px; cursor: pointer; font-size: 0.93rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .ac-item:last-child { border-bottom: none; }
+    .ac-item:hover, .ac-item.selected { background: var(--surface-2); }
+    .ac-tag {
+      margin-left: auto; font-family: var(--font-mono); font-size: 0.72rem;
+      color: var(--accent); background: var(--accent-soft); padding: 2px 8px; border-radius: 999px;
+    }
+
+    /* Quick Prompt Chips */
+    .prompt-chips {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+      max-width: 760px; margin: 16px auto 0;
+    }
+    .p-chip {
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text-2); border-radius: 999px; padding: 6px 13px;
+      font-size: 0.79rem; cursor: pointer; transition: all 0.15s ease;
+    }
+    .p-chip:hover { border-color: var(--accent); color: var(--text); transform: translateY(-1px); }
+
+    /* ============ BENTO TELEMETRY GRID ============ */
+    .bento-grid {
+      display: grid; grid-template-columns: repeat(12, 1fr); gap: 12px;
+      margin: 28px 0 32px;
+    }
+    .bento-card {
+      grid-column: span 12;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 16px 18px;
+      cursor: pointer; position: relative; overflow: hidden;
+      transition: border-color 0.18s ease, transform 0.18s ease;
+    }
+    .bento-card:hover { border-color: var(--border-strong); transform: translateY(-2px); }
+    @media (min-width: 640px) {
+      .bento-card.col-4 { grid-column: span 6; }
+      .bento-card.col-6 { grid-column: span 6; }
+    }
+    @media (min-width: 900px) {
+      .bento-card.col-4 { grid-column: span 4; }
+      .bento-card.col-3 { grid-column: span 3; }
+      .bento-card.col-6 { grid-column: span 6; }
+    }
+    .b-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 0.76rem; color: var(--muted); font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.04em; }
+    .b-badge { padding: 2px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 600; background: var(--accent-soft); color: var(--accent); }
+    .b-badge.amber { background: rgba(251, 146, 60, 0.14); color: var(--amber); }
+    .b-val { font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; line-height: 1.15; }
+    .b-sub { font-size: 0.82rem; color: var(--text-2); margin-top: 4px; }
+
+    /* ============ DISCOVER MAGAZINE GRID ============ */
+    .sec-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin: 8px 0 14px;
+    }
+    .sec-title { font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .sec-meta { font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); }
+
+    .discover-grid {
+      display: grid; grid-template-columns: 1fr; gap: 16px;
+    }
+    @media (min-width: 680px) { .discover-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 960px) { .discover-grid { grid-template-columns: repeat(3, 1fr); } }
+
+    .feed-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); overflow: hidden; cursor: pointer;
+      display: flex; flex-direction: column;
+      transition: border-color 0.18s ease, transform 0.18s ease;
+    }
+    .feed-card:hover { border-color: var(--border-strong); transform: translateY(-2px); }
+    .feed-thumb { width: 100%; height: 170px; object-fit: cover; background: var(--surface-2); display: block; }
+    .feed-body { padding: 14px 16px 16px; flex: 1; display: flex; flex-direction: column; }
+    .feed-cat { font-family: var(--font-mono); font-size: 0.7rem; color: var(--accent); text-transform: uppercase; margin-bottom: 6px; }
+    .feed-title { font-family: var(--font-display); font-size: 1rem; font-weight: 600; line-height: 1.35; margin: 0 0 8px; }
+    .feed-snip { font-size: 0.83rem; color: var(--text-2); margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+    /* ============ SERP SCREEN ============ */
+    .serp-header {
+      position: sticky; top: 0; z-index: 40;
+      background: var(--glass); backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px 0;
+    }
+    .serp-top-row {
+      max-width: 1280px; margin: 0 auto;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .serp-omni {
+      flex: 1; max-width: 720px; position: relative;
+    }
+    .serp-omni .omni-box { min-height: 46px; padding: 4px 8px 4px 14px; border-radius: 14px; box-shadow: var(--shadow-sm); }
+    .serp-omni .omni-box input { font-size: 0.95rem; }
+    .serp-omni .omni-go { height: 36px; padding: 0 14px; border-radius: 10px; font-size: 0.82rem; }
+
+    .serp-tabs-bar {
+      max-width: 1280px; margin: 10px auto 0;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      overflow-x: auto; scrollbar-width: none;
+    }
+    .serp-tabs-bar::-webkit-scrollbar { display: none; }
+    .serp-tabs { display: flex; gap: 6px; }
+    .stab {
+      border: none; background: transparent; color: var(--text-2);
+      padding: 8px 12px 11px; font-size: 0.85rem; font-weight: 500;
+      cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .stab:hover { color: var(--text); }
+    .stab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+
+    .telemetry-strip {
+      display: none; align-items: center; gap: 8px; white-space: nowrap;
+      font-family: var(--font-mono); font-size: 0.74rem; color: var(--muted); padding-bottom: 8px;
+    }
+    @media (min-width: 768px) { .telemetry-strip { display: flex; } }
+    .lang-chip {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text-2);
+      padding: 2px 8px; border-radius: 999px; font-size: 0.72rem;
+    }
+
+    .serp-layout {
+      max-width: 1280px; margin: 0 auto; padding: 20px 18px;
+      display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 32px;
+    }
+    .serp-layout.full-width { grid-template-columns: minmax(0, 1fr); }
+    @media (max-width: 980px) { .serp-layout { grid-template-columns: minmax(0, 1fr); gap: 22px; } }
+    .serp-main { min-width: 0; }
 
     /* Instant Widgets */
-    .widget-card { border: 1px solid var(--border); border-radius: 16px; padding: 16px 18px; margin-bottom: 22px; background: #fff; box-shadow: 0 1px 6px rgba(32,33,36,0.06); width: 100%; min-width: 0; }
-    .w-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-    .w-big { font-size: 2.3rem; font-weight: 600; line-height: 1.1; }
-    .w-sub { font-size: 0.84rem; color: var(--muted); margin-top: 4px; }
-    .curr-row { display: flex; gap: 8px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
-    .curr-row input { border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; font-size: 0.95rem; }
-    .dict-pos { font-style: italic; color: var(--blue); font-size: 0.85rem; font-weight: 600; margin: 10px 0 4px; }
-    .dict-audio { border: 1px solid var(--border); background: var(--surface); border-radius: 18px; padding: 4px 12px; font-size: 0.78rem; cursor: pointer; }
+    .widget-box {
+      background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg); padding: 18px 20px;
+      margin-bottom: 20px; box-shadow: var(--shadow-sm);
+    }
+    .w-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .w-kicker { font-family: var(--font-mono); font-size: 0.72rem; color: var(--accent); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+    .w-big { font-family: var(--font-display); font-size: 2.2rem; font-weight: 700; line-height: 1.1; }
+    .w-sub { font-size: 0.86rem; color: var(--text-2); margin-top: 4px; }
 
-    /* Results (Text Wrap & Overflow Fixed!) */
-    .g-result { margin-bottom: 24px; display: flex; gap: 14px; justify-content: space-between; align-items: flex-start; width: 100%; min-width: 0; }
-    .g-res-main { flex: 1; min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
-    .g-res-thumb { width: 88px; height: 88px; object-fit: cover; border-radius: 10px; flex-shrink: 0; border: 1px solid var(--border); cursor: pointer; }
-    .g-site-row { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; min-width: 0; }
-    .g-favicon { width: 26px; height: 26px; border-radius: 50%; background: #f1f3f4; border: 1px solid #e8eaed; display: flex; align-items: center; justify-content: center; font-size: 0.78rem; font-weight: 700; color: #3c4043; flex-shrink: 0; }
-    .g-site-name { font-size: 0.88rem; color: #202124; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .g-url { font-size: 0.76rem; color: #4d5156; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-    .g-title { display: inline-block; font-size: 1.2rem; color: var(--link); text-decoration: none; margin: 2px 0 4px; overflow-wrap: anywhere; word-break: break-word; }
-    .g-title:hover { text-decoration: underline; }
-    .g-desc { margin: 0; font-size: 0.88rem; color: #4d5156; overflow-wrap: anywhere; word-break: break-word; }
+    .fx-grid { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+    .fx-input-group {
+      display: flex; align-items: center; background: var(--surface-2);
+      border: 1px solid var(--border-strong); border-radius: 12px; padding: 6px 12px; gap: 8px;
+    }
+    .fx-input-group input {
+      width: 110px; border: none; outline: none; background: transparent;
+      font-family: var(--font-mono); font-size: 1rem; font-weight: 600;
+    }
+    .fx-code { font-family: var(--font-mono); font-size: 0.8rem; font-weight: 700; color: var(--accent); }
+
+    .dict-audio-btn {
+      border: 1px solid var(--border-strong); background: var(--surface-2);
+      border-radius: 999px; padding: 6px 14px; font-size: 0.8rem; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .dict-audio-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Inline AI Brief on SERP */
+    .ai-brief-card {
+      background: linear-gradient(145deg, rgba(0, 229, 163, 0.07), rgba(129, 140, 248, 0.07));
+      border: 1px solid rgba(0, 229, 163, 0.28);
+      border-radius: var(--radius-lg); padding: 16px 18px; margin-bottom: 22px;
+    }
+    .ai-brief-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 10px; flex-wrap: wrap; }
+    .ai-brief-label {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-family: var(--font-mono); font-size: 0.74rem; font-weight: 600; color: var(--accent);
+    }
+    .ai-open-btn {
+      border: 1px solid var(--border-strong); background: var(--surface);
+      color: var(--text); border-radius: 999px; padding: 5px 12px; font-size: 0.78rem; font-weight: 600;
+      cursor: pointer;
+    }
+    .ai-open-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .ai-brief-text { font-size: 0.93rem; color: var(--text); margin: 0; line-height: 1.6; }
+
+    /* Image Strip & Grid */
+    .img-strip { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 22px; scrollbar-width: none; }
+    .img-strip::-webkit-scrollbar { display: none; }
+    .img-strip-card {
+      width: 158px; flex-shrink: 0; border-radius: 14px; overflow: hidden;
+      border: 1px solid var(--border); background: var(--surface); cursor: pointer;
+      transition: transform 0.16s ease;
+    }
+    .img-strip-card:hover { transform: translateY(-2px); border-color: var(--border-strong); }
+    .img-strip-card img { width: 158px; height: 112px; object-fit: cover; display: block; background: var(--surface-2); }
+    .img-strip-cap { padding: 6px 8px; font-size: 0.74rem; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .images-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px;
+    }
+    .img-grid-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; overflow: hidden; cursor: pointer;
+    }
+    .img-grid-card:hover { border-color: var(--accent); }
+    .img-grid-card img { width: 100%; height: 165px; object-fit: cover; display: block; background: var(--surface-2); }
+    .img-grid-meta { padding: 9px 11px; }
+    .img-grid-title { font-size: 0.82rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .img-grid-src { font-family: var(--font-mono); font-size: 0.7rem; color: var(--muted); }
+
+    /* Source-First Organic Result Cards (NOT Google 10 Blue Links) */
+    .res-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 16px 18px; margin-bottom: 14px;
+      display: flex; gap: 16px; justify-content: space-between; align-items: flex-start;
+      transition: border-color 0.16s ease, background-color 0.16s ease;
+    }
+    .res-card:hover { border-color: var(--border-strong); background: var(--surface-hover); }
+    .res-main { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .res-meta-row { display: flex; align-items: center; gap: 9px; margin-bottom: 6px; min-width: 0; }
+    .res-fav {
+      width: 24px; height: 24px; border-radius: 7px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      display: grid; place-items: center; font-family: var(--font-mono); font-size: 0.72rem; font-weight: 700; color: var(--accent); flex-shrink: 0;
+    }
+    .res-domain { font-size: 0.82rem; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .res-url { font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .src-badge {
+      margin-left: auto; font-family: var(--font-mono); font-size: 0.66rem; font-weight: 600;
+      padding: 2px 7px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text-2); flex-shrink: 0;
+    }
+    .src-badge.shard { color: var(--accent); border-color: rgba(0,229,163,0.3); background: var(--accent-soft); }
+    .src-badge.wiki { color: var(--cyan); border-color: rgba(56,189,248,0.3); }
+
+    .res-title {
+      display: inline-block; font-family: var(--font-display); font-size: 1.12rem; font-weight: 600;
+      color: var(--link); text-decoration: none; margin: 2px 0 6px; line-height: 1.35;
+    }
+    .res-title:hover { color: var(--link-hover); text-decoration: underline; }
+    .res-snip { margin: 0; font-size: 0.88rem; color: var(--text-2); line-height: 1.55; }
+    .res-snip mark { background: var(--accent-soft); color: var(--accent); padding: 0 3px; border-radius: 4px; font-weight: 600; }
+
+    .res-actions { display: flex; gap: 8px; margin-top: 10px; }
+    .mini-act-btn {
+      border: 1px solid var(--border); background: transparent; color: var(--muted);
+      border-radius: 8px; padding: 3px 9px; font-size: 0.74rem; cursor: pointer;
+    }
+    .mini-act-btn:hover, .mini-act-btn.saved { color: var(--accent); border-color: var(--accent); }
+
+    .res-thumb {
+      width: 92px; height: 92px; border-radius: 12px; object-fit: cover;
+      border: 1px solid var(--border); flex-shrink: 0; cursor: pointer; background: var(--surface-2);
+    }
 
     .load-more-btn {
-      width: 100%; max-width: 320px; display: block; margin: 18px auto; padding: 12px 20px;
-      border: 1px solid var(--border); border-radius: 24px; background: var(--surface);
-      font-size: 0.92rem; font-weight: 600; cursor: pointer; text-align: center; color: var(--blue);
+      display: block; width: 100%; max-width: 320px; margin: 20px auto;
+      padding: 11px 20px; border-radius: 999px;
+      border: 1px solid var(--border-strong); background: var(--surface);
+      color: var(--accent); font-weight: 600; font-size: 0.88rem; cursor: pointer;
     }
-    .load-more-btn:hover { background: #e8eaed; }
+    .load-more-btn:hover { background: var(--surface-2); border-color: var(--accent); }
 
-    /* Images */
-    .img-strip { display: flex; gap: 8px; overflow-x: auto; margin: 0 0 22px; padding-bottom: 4px; scrollbar-width: none; width: 100%; }
-    .img-strip::-webkit-scrollbar { display: none; }
-    .img-strip-card { width: 145px; flex-shrink: 0; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); cursor: pointer; background: #fff; }
-    .img-strip-card img { width: 145px; height: 110px; object-fit: cover; display: block; background: #eef2f7; }
-    .img-strip-cap { padding: 5px 8px; font-size: 0.74rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* Knowledge Panel Sidebar */
+    .kp-card {
+      background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg); overflow: hidden; height: fit-content;
+      position: sticky; top: 122px;
+    }
+    .kp-cover { width: 100%; max-height: 220px; object-fit: cover; display: block; cursor: pointer; background: var(--surface-2); }
+    .kp-body { padding: 18px; }
+    .kp-title { font-family: var(--font-display); font-size: 1.35rem; font-weight: 700; margin: 0 0 4px; }
+    .kp-sub { font-size: 0.82rem; color: var(--accent); font-weight: 600; margin-bottom: 12px; }
+    .kp-desc { font-size: 0.89rem; color: var(--text-2); margin: 0 0 14px; line-height: 1.6; }
+    .kp-langs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .kp-lang-btn {
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2);
+      border-radius: 999px; padding: 4px 11px; font-size: 0.75rem; font-weight: 600; cursor: pointer;
+    }
+    .kp-lang-btn.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    .kp-related-title { font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); text-transform: uppercase; margin: 14px 0 8px; }
+    .kp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .kp-chip {
+      border: 1px solid var(--border); background: transparent; color: var(--text-2);
+      border-radius: 8px; padding: 5px 10px; font-size: 0.76rem; cursor: pointer;
+    }
+    .kp-chip:hover { border-color: var(--accent); color: var(--text); }
 
-    .images-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; width: 100%; }
-    .img-grid-card { border-radius: 12px; overflow: hidden; border: 1px solid var(--border); cursor: pointer; background: #fff; }
-    .img-grid-card img { width: 100%; height: 155px; object-fit: cover; display: block; background: #eef2f7; }
-    .img-grid-meta { padding: 8px 10px; }
-    .img-grid-title { font-size: 0.82rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .img-grid-src { font-size: 0.72rem; color: var(--muted); }
+    /* ============ AI STUDIO SCREEN ============ */
+    .ai-studio { max-width: 860px; margin: 0 auto; padding: 24px 18px 60px; }
+    .ai-query-banner {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      margin-bottom: 20px;
+    }
+    .ai-query-h { font-family: var(--font-display); font-size: 1.55rem; font-weight: 700; margin: 0; }
+    .ai-direct-card {
+      background: var(--surface); border: 1px solid var(--accent);
+      border-radius: var(--radius-xl); padding: 20px 22px; margin-bottom: 18px;
+      box-shadow: 0 0 0 1px var(--accent-soft), var(--shadow-sm);
+    }
+    .ai-synth-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-xl); padding: 22px; margin-bottom: 20px;
+    }
+    .ai-synth-body { font-size: 0.96rem; line-height: 1.72; color: var(--text); }
+    .ai-synth-body ul { padding-left: 20px; margin: 12px 0; }
+    .ai-synth-body li { margin-bottom: 8px; color: var(--text-2); }
+    .ai-sources-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin-top: 16px; }
+    .ai-src-card {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; text-decoration: none; display: block;
+    }
+    .ai-src-card:hover { border-color: var(--accent); }
+    .ai-src-t { font-size: 0.84rem; font-weight: 600; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ai-src-u { font-family: var(--font-mono); font-size: 0.71rem; color: var(--muted); }
 
-    /* Knowledge Panel */
-    .kp-panel { border: 1px solid var(--border); border-radius: 16px; overflow: hidden; background: #fff; height: fit-content; width: 100%; }
-    .kp-photo { width: 100%; max-height: 220px; object-fit: cover; display: block; cursor: pointer; }
-    .kp-inner { padding: 16px; }
-    .kp-h { font-size: 1.4rem; font-weight: 500; margin: 0 0 4px; }
-    .kp-sub { font-size: 0.84rem; color: var(--muted); margin-bottom: 10px; }
-    .kp-p { font-size: 0.9rem; color: #3c4043; margin: 0 0 12px; }
-    .kp-langs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-    .kp-lbtn { border: 1px solid var(--border); background: var(--surface); border-radius: 14px; padding: 4px 10px; font-size: 0.75rem; cursor: pointer; }
-    .kp-lbtn.active { background: var(--blue-soft); color: var(--blue-text); border-color: #a8c7fa; font-weight: 600; }
+    /* ============ SECONDARY PAGES (NOTIFICATIONS / ACTIVITY) ============ */
+    .page-wrap { max-width: 780px; margin: 0 auto; padding: 24px 18px; }
+    .page-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; gap: 12px; flex-wrap: wrap; }
+    .page-h { font-family: var(--font-display); font-size: 1.45rem; font-weight: 700; margin: 0; }
+    .list-row {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px 16px; margin-bottom: 10px;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer;
+    }
+    .list-row:hover { border-color: var(--border-strong); background: var(--surface-hover); }
 
-    /* AI Mode */
-    .ai-wrap { max-width: 820px; margin: 0 auto; padding: 16px 16px 48px; width: 100%; }
-    .ai-header-badge { display: inline-flex; align-items: center; gap: 8px; background: #f0f4f9; padding: 6px 14px; border-radius: 20px; font-size: 0.84rem; font-weight: 600; margin-bottom: 14px; }
-    .direct-ans-box { background: #fff; border: 1.5px solid #a8c7fa; border-radius: 18px; padding: 18px 20px; margin-bottom: 16px; box-shadow: 0 3px 12px rgba(26,115,232,0.08); width: 100%; }
-    .da-tag { font-size: 0.75rem; font-weight: 700; color: var(--blue); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
-    .da-main { font-size: 1.16rem; font-weight: 500; color: #111; line-height: 1.5; margin: 0 0 8px; }
-    .da-sub { font-size: 0.82rem; color: var(--muted); }
-    .ai-card { background: linear-gradient(180deg, #f5f8ff 0%, #ffffff 100%); border: 1px solid #d3e3fd; border-radius: 20px; padding: 20px; margin-bottom: 18px; width: 100%; }
-    .ai-answer { font-size: 0.98rem; color: #1f1f1f; line-height: 1.65; }
-    .ai-sources { display: flex; gap: 10px; overflow-x: auto; margin-top: 16px; padding-bottom: 4px; width: 100%; }
-    .ai-src-card { min-width: 205px; max-width: 235px; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: #fff; text-decoration: none; color: inherit; flex-shrink: 0; }
-    .ai-src-title { font-size: 0.84rem; font-weight: 600; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .ai-src-site { font-size: 0.73rem; color: var(--muted); }
-
-    /* Legal Footer & Attributions */
+    /* ============ FOOTER, LIGHTBOX & MODAL ============ */
     .legal-footer {
-      max-width: 1220px; margin: 30px auto 10px; padding: 14px 16px;
-      font-size: 0.76rem; color: var(--muted); border-top: 1px solid var(--border);
+      max-width: 980px; margin: 36px auto 12px; padding: 18px 18px 8px;
+      border-top: 1px solid var(--border);
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      font-size: 0.78rem; color: var(--muted);
     }
-    .legal-footer a { color: var(--muted); text-decoration: underline; cursor: pointer; }
+    .legal-footer a { color: var(--text-2); text-decoration: underline; cursor: pointer; }
 
-    /* Modals, Lightbox & Bottom Nav */
-    .page-wrap { max-width: 720px; margin: 0 auto; padding: 14px 16px; width: 100%; }
-    .page-title { font-size: 1.35rem; font-weight: 600; margin: 4px 0 14px; display: flex; justify-content: space-between; align-items: center; }
-    .list-card { border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; width: 100%; }
-    .list-card:hover { background: var(--surface); }
-    .lightbox { position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 100; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
-    .lightbox.open { display: flex; }
-    .lightbox img { max-width: 95vw; max-height: 75vh; border-radius: 12px; object-fit: contain; }
-    .lightbox-cap { color: #fff; margin-top: 12px; text-align: center; font-size: 0.95rem; }
-    .lightbox-actions { margin-top: 12px; display: flex; gap: 12px; }
-    .lb-btn { padding: 8px 16px; border-radius: 20px; border: none; cursor: pointer; font-weight: 600; font-size: 0.85rem; }
-    .bottom-nav {
-      position: fixed; bottom: 0; left: 0; right: 0; height: 66px; background: #f3f6fc; border-top: 1px solid #e3e7ee;
-      display: flex; justify-content: space-around; align-items: center; z-index: 50;
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(4, 6, 12, 0.82); backdrop-filter: blur(8px);
+      z-index: 120; display: none; align-items: center; justify-content: center; padding: 20px;
     }
-    @media (min-width: 768px) { .bottom-nav { display: none; } }
-    .bnav-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: none; background: none; color: #444746; font-size: 0.74rem; font-weight: 500; cursor: pointer; width: 76px; }
-    .bnav-pill { width: 56px; height: 30px; border-radius: 16px; display: flex; align-items: center; justify-content: center; }
-    .bnav-item.active .bnav-pill { background: var(--blue-soft); color: var(--blue); }
-    .bnav-item.active { color: var(--blue); font-weight: 600; }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: var(--radius-xl); max-width: 520px; width: 100%; padding: 24px;
+      box-shadow: var(--shadow-lg);
+    }
+    .lightbox-inner { display: flex; flex-direction: column; align-items: center; max-width: 94vw; }
+    .lightbox-inner img { max-width: 92vw; max-height: 74vh; border-radius: 14px; object-fit: contain; border: 1px solid var(--border-strong); }
+    .lb-cap { color: #f8fafc; margin-top: 12px; font-size: 0.92rem; text-align: center; }
+    .lb-btns { display: flex; gap: 10px; margin-top: 12px; }
+    .lb-btn {
+      border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.1);
+      color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 0.84rem; font-weight: 600; cursor: pointer;
+    }
+    .lb-btn.primary { background: var(--accent); color: #032118; border-color: var(--accent); }
+
+    /* Mobile Frosted Dock */
+    .mobile-dock {
+      position: fixed; bottom: 12px; left: 14px; right: 14px; height: 62px;
+      background: var(--glass); backdrop-filter: blur(20px);
+      border: 1px solid var(--border-strong); border-radius: 22px;
+      display: flex; justify-content: space-around; align-items: center; z-index: 50;
+      box-shadow: var(--shadow-lg);
+    }
+    @media (min-width: 820px) { .mobile-dock { display: none; } }
+    .m-nav {
+      border: none; background: transparent; color: var(--text-2);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 0.7rem; font-weight: 600; cursor: pointer; padding: 6px 12px; border-radius: 14px;
+    }
+    .m-nav.active { color: var(--accent); background: var(--accent-soft); }
+
+    .skeleton {
+      background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-hover) 50%, var(--surface-2) 75%);
+      background-size: 200% 100%; animation: shimmer 1.3s infinite; border-radius: 12px;
+    }
+    @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
   </style>
 </head>
 <body>
 
+  <!-- UNIFIED TOP COMMAND HEADER -->
   <header class="app-header" id="mainHeader">
-    <div class="header-left">
-      <button class="icon-btn" title="Notifications & Index Status" onclick="switchScreen('notifications')">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M3 6h14v2H3V6zm0 5h11v2H3v-2zm0 5h11v2H3v-2zm16.5-3.5L21 14l1.5-1.5L24 14l-1.5 1.5L24 17l-1.5 1.5L21 17l-1.5 1.5L18 17l1.5-1.5L18 14l1.5-1.5z"/></svg>
+    <div style="display:flex; align-items:center; gap:12px;">
+      <a class="brand-compact" onclick="switchScreen('home')">
+        <svg width="30" height="30" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="fxPrism" x1="2" y1="2" x2="34" y2="34" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#00e5a3"/>
+              <stop offset="0.55" stop-color="#38bdf8"/>
+              <stop offset="1" stop-color="#818cf8"/>
+            </linearGradient>
+          </defs>
+          <rect x="2" y="2" width="32" height="32" rx="10" fill="url(#fxPrism)" fill-opacity="0.16" stroke="url(#fxPrism)" stroke-width="2"/>
+          <path d="M11 11L17.5 18L11 25M25 11L18.5 18L25 25" stroke="url(#fxPrism)" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="brand-name">Fast<span>x</span></span>
+      </a>
+      <button class="index-pill" onclick="switchScreen('notifications')" title="Fastx Shards Status">
+        <span class="pulse-dot"></span>
+        <span id="headerShardBadge">49,540 Shards</span>
       </button>
-      <nav class="desktop-nav">
-        <button class="d-nav-btn active" data-nav="home" onclick="switchScreen('home')">Home</button>
-        <button class="d-nav-btn" data-nav="search" onclick="switchScreen('search')">Search</button>
-        <button class="d-nav-btn" data-nav="aimode" onclick="openAIMode(currentQuery || 'Who invented the telephone')">AI Mode</button>
-        <button class="d-nav-btn" data-nav="notifications" onclick="switchScreen('notifications')">Notifications</button>
-        <button class="d-nav-btn" data-nav="activity" onclick="switchScreen('activity')">Activity</button>
-      </nav>
     </div>
-    <div style="display:flex; align-items:center; gap:10px;">
-      <button id="installBtn" class="d-nav-btn" style="display:none; background:#e8f0fe; color:#1967d2;" onclick="installPWA()">Install App</button>
-      <div class="avatar" title="Fastx Account" onclick="switchScreen('activity')">S</div>
+
+    <nav class="desktop-nav">
+      <button class="d-nav-btn active" data-nav="home" onclick="switchScreen('home')">Discover</button>
+      <button class="d-nav-btn" data-nav="search" onclick="switchScreen('search')">Web Search</button>
+      <button class="d-nav-btn" data-nav="aimode" onclick="openAIMode(currentQuery || 'Who is Chhatrapati Shivaji Maharaj')">AI Studio</button>
+      <button class="d-nav-btn" data-nav="notifications" onclick="switchScreen('notifications')">Index</button>
+      <button class="d-nav-btn" data-nav="activity" onclick="switchScreen('activity')">Saved</button>
+    </nav>
+
+    <div class="header-actions">
+      <button id="installBtn" class="install-chip" onclick="installPWA()">Install App</button>
+      <button class="icon-btn" onclick="toggleTheme()" title="Switch Obsidian / Daylight Theme" aria-label="Toggle Theme">
+        <svg id="themeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+        </svg>
+      </button>
+      <button class="avatar-btn" onclick="switchScreen('activity')" title="Activity & Saved">S</button>
     </div>
   </header>
 
-  <!-- SCREEN 1: HOME -->
+  <!-- SCREEN 1: HOME COMMAND HUB -->
   <section class="screen active" id="screen-home">
-    <div class="home-main">
-      <div class="logo" onclick="switchScreen('home')"><span class="b">F</span><span class="r">a</span><span class="y">s</span><span class="b">t</span><span class="g">x</span></div>
+    <div class="home-wrap">
+      <div class="hero-block">
+        <div class="hero-badge">
+          <span class="pulse-dot"></span>
+          <span>HYBRID INDEX v2 • <strong>49,540+ PAGES</strong> &amp; WIKIPEDIA</span>
+        </div>
+        <h1 class="hero-title">Search at <span class="grad">warp precision.</span></h1>
+        <p class="hero-sub">Zero-noise web shards, instant bilingual knowledge (EN / मराठी), live telemetry &amp; AI synthesis.</p>
+      </div>
 
-      <div class="search-wrap">
-        <form class="pill-search" onsubmit="handleSearchSubmit(event, 'homeInput')">
-          <input id="homeInput" type="text" placeholder="Search 49,540+ pages & Whole Wikipedia" autocomplete="off" oninput="onTypeAC('homeInput', 'homeAC')" />
-          <button type="button" class="icon-btn" title="Voice Search" onclick="startVoice('homeInput')"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15c-.08-.49-.49-.85-.98-.85-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08c3.02-.43 5.42-2.78 5.91-5.78.1-.6-.39-1.14-1-1.14z"/></svg></button>
-          <button type="button" class="icon-btn" title="Image Search" onclick="executeImageJump()"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M19 5h-2.17L15 3H9L7.17 5H5c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h7v-2H5V7h14v5h2V7c0-1.1-.9-2-2-2zm-7 3c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm0 6c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm7 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg></button>
+      <!-- Search Intent Selector -->
+      <div class="intent-bar" id="intentBar">
+        <button class="intent-btn active" data-intent="all" onclick="setIntent('all')">✦ All Web</button>
+        <button class="intent-btn" data-intent="ai" onclick="setIntent('ai')">⚡ AI Studio</button>
+        <button class="intent-btn" data-intent="images" onclick="setIntent('images')">◈ Images</button>
+        <button class="intent-btn" data-intent="factpedia" onclick="setIntent('factpedia')">अ Factpedia मराठी</button>
+      </div>
+
+      <!-- Omni Search Bar -->
+      <div class="search-dock">
+        <form class="omni-box" onsubmit="handleSearchSubmit(event, 'homeInput')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2" style="flex-shrink:0">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+          <input id="homeInput" type="text" placeholder="Search 49,540+ pages, Wikipedia, weather, math or ask AI..." autocomplete="off"
+                 oninput="onTypeAC('homeInput', 'homeAC')" onkeydown="handleACKeys(event, 'homeInput', 'homeAC')" />
+          <button type="button" class="clear-x" id="homeClear" onclick="clearInput('homeInput', 'homeAC')">&times;</button>
+          <span class="kbd-hint">/</span>
+          <button type="button" class="icon-btn" id="voiceHomeBtn" title="Voice Search" onclick="startVoice('homeInput', 'voiceHomeBtn')" style="width:36px;height:36px;">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15c-.08-.49-.49-.85-.98-.85-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08c3.02-.43 5.42-2.78 5.91-5.78.1-.6-.39-1.14-1-1.14z"/></svg>
+          </button>
+          <button type="button" class="icon-btn" title="Image Search" onclick="executeImageJump('homeInput')" style="width:36px;height:36px;">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="m21 16-5-5-6 6-2-2-5 4"/></svg>
+          </button>
+          <button type="submit" class="omni-go">
+            <span>Search</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+          </button>
         </form>
-        <div class="ac-box" id="homeAC"></div>
+        <div class="ac-panel" id="homeAC"></div>
       </div>
 
-      <div class="action-pills">
-        <button class="act-pill wide" onclick="openAIMode(document.getElementById('homeInput').value || 'Who is Chhatrapati Shivaji Maharaj')">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14zM19 2l1 2.5L22.5 5.5 20 6.5 19 9l-1-2.5L15.5 5.5 18 4.5 19 2z"/></svg>
-          AI Mode
-        </button>
-        <button class="act-pill sq" title="Voice Search" onclick="startVoice('homeInput')"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3 10v4h2v-4H3zm4-3v10h2V7H7zm4-4v18h2V3h-2zm4 4v10h2V7h-2zm4 3v4h2v-4h-2z"/></svg></button>
-        <button class="act-pill sq" title="Factpedia Marathi" onclick="executeSearch('factpedia')"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-4 14H7v-2h8v2zm2-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg></button>
+      <!-- Quick Suggestions -->
+      <div class="prompt-chips">
+        <button class="p-chip" onclick="executeSearch('Who is Chhatrapati Shivaji Maharaj')">Chhatrapati Shivaji Maharaj</button>
+        <button class="p-chip" onclick="executeSearch('Pune weather')">Pune Weather</button>
+        <button class="p-chip" onclick="executeSearch('100 USD to INR')">100 USD → INR</button>
+        <button class="p-chip" onclick="executeSearch('define algorithm')">Define Algorithm</button>
+        <button class="p-chip" onclick="executeSearch('factpedia')">Factpedia मराठी</button>
       </div>
 
-      <div class="cards-strip">
-        <div class="mini-card" onclick="executeSearch('Pune weather')">
-          <div class="mini-top"><span>Weather</span><span class="mini-badge live">Live</span></div>
-          <div class="mini-title">Pune Weather</div>
-          <div class="mini-sub" id="homeWeatherTemp">Tap for forecast</div>
+      <!-- Bento Telemetry Dashboard -->
+      <div class="bento-grid">
+        <div class="bento-card col-4" onclick="executeSearch('Pune weather')">
+          <div class="b-top"><span>Atmospheric • Pune</span><span class="b-badge">LIVE</span></div>
+          <div class="b-val" id="bentoWeatherTemp">--°C</div>
+          <div class="b-sub" id="bentoWeatherSub">Fetching Open-Meteo telemetry...</div>
         </div>
-        <div class="mini-card" onclick="executeSearch('100 USD to INR')">
-          <div class="mini-top"><span>Currency</span><span class="mini-badge live">Rate</span></div>
-          <div class="mini-title">USD → INR</div>
-          <div class="mini-sub">Live Converter</div>
+
+        <div class="bento-card col-4" onclick="executeSearch('100 USD to INR')">
+          <div class="b-top"><span>FX Pulse • USD/INR</span><span class="b-badge amber">RATE</span></div>
+          <div class="b-val" id="bentoFxVal">₹ --.--</div>
+          <div class="b-sub">Tap for interactive converter</div>
         </div>
-        <div class="mini-card" onclick="executeSearch('Python')">
-          <div class="mini-top"><span>Fastx Shards</span><span class="mini-badge live" id="shardStatusBadge">Live</span></div>
-          <div class="mini-title" id="shardCountCard">49,540 Pages</div>
-          <div class="mini-sub">1,890 Websites</div>
-        </div>
-        <div class="mini-card" onclick="executeSearch('define algorithm')">
-          <div class="mini-top"><span>Dictionary</span><span class="mini-badge">Audio</span></div>
-          <div class="mini-title">Word Meanings</div>
-          <div class="mini-sub">Definitions & Audio</div>
-        </div>
-        <div class="mini-card" onclick="executeSearch('YouTube')">
-          <div class="mini-top"><span>Portals</span><span class="mini-badge">Fast</span></div>
-          <div class="mini-title">Google • YT • IG</div>
-          <div class="mini-sub">Popular Portals</div>
+
+        <div class="bento-card col-4" onclick="switchScreen('notifications')">
+          <div class="b-top"><span>Fastx Index Shards</span><span class="b-badge">HYBRID</span></div>
+          <div class="b-val" id="bentoShardVal">49,540</div>
+          <div class="b-sub" id="bentoShardSub">1,890 Verified Domains Indexed</div>
         </div>
       </div>
 
-      <div class="discover-head"><span>Discover • Live News & Featured Feed</span><span id="todayLabel"></span></div>
+      <!-- Discover Editorial Feed -->
+      <div class="sec-head">
+        <div class="sec-title"><span>◈</span> Discover • Live Knowledge &amp; News</div>
+        <div class="sec-meta" id="todayLabel"></div>
+      </div>
       <div class="discover-grid" id="discoverFeed"></div>
 
       <footer class="legal-footer">
-        <div>Fastx Search • Zero-Cost Hybrid Web Index</div>
+        <div>Fastx Search • Independent Hybrid Web Index</div>
         <div>
-          <a onclick="showLegalModal()">About & DMCA / Remove URL</a> •
-          <span>Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a></span>
+          <a onclick="showLegalModal()">About &amp; DMCA / Remove URL</a> ·
+          Weather by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>
         </div>
       </footer>
     </div>
   </section>
 
-  <!-- SCREEN 2: SEARCH RESULTS -->
+  <!-- SCREEN 2: SEARCH RESULTS (SERP) -->
   <section class="screen" id="screen-search">
     <div class="serp-header">
-      <div class="serp-top">
-        <div class="serp-logo" onclick="switchScreen('home')"><span class="b">F</span><span class="r">a</span><span class="y">s</span><span class="b">t</span><span class="g">x</span></div>
-        <div class="search-wrap" style="max-width:680px;">
-          <form class="serp-searchbar" onsubmit="handleSearchSubmit(event, 'serpInput')">
-            <input id="serpInput" type="text" placeholder="Search..." autocomplete="off" oninput="onTypeAC('serpInput', 'serpAC')" />
-            <button type="button" class="icon-btn" onclick="startVoice('serpInput')"><svg width="20" height="20" viewBox="0 0 24 24" fill="#4285F4"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15c-.08-.49-.49-.85-.98-.85-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08c3.02-.43 5.42-2.78 5.91-5.78.1-.6-.39-1.14-1-1.14z"/></svg></button>
-            <button type="submit" class="icon-btn"><svg width="20" height="20" viewBox="0 0 24 24" fill="#4285F4"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg></button>
+      <div class="serp-top-row">
+        <a class="brand-compact" onclick="switchScreen('home')" title="Back to Home">
+          <svg width="28" height="28" viewBox="0 0 36 36" fill="none">
+            <rect x="2" y="2" width="32" height="32" rx="10" fill="url(#fxPrism)" fill-opacity="0.16" stroke="url(#fxPrism)" stroke-width="2"/>
+            <path d="M11 11L17.5 18L11 25M25 11L18.5 18L25 25" stroke="url(#fxPrism)" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="brand-name" style="display:none;" id="serpBrandTxt">Fast<span>x</span></span>
+        </a>
+
+        <div class="serp-omni">
+          <form class="omni-box" onsubmit="handleSearchSubmit(event, 'serpInput')">
+            <input id="serpInput" type="text" placeholder="Refine query..." autocomplete="off"
+                   oninput="onTypeAC('serpInput', 'serpAC')" onkeydown="handleACKeys(event, 'serpInput', 'serpAC')" />
+            <button type="button" class="clear-x" id="serpClear" onclick="clearInput('serpInput', 'serpAC')">&times;</button>
+            <button type="button" class="icon-btn" id="voiceSerpBtn" onclick="startVoice('serpInput', 'voiceSerpBtn')" style="width:32px;height:32px;border:none;background:transparent;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15c-.08-.49-.49-.85-.98-.85-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08c3.02-.43 5.42-2.78 5.91-5.78.1-.6-.39-1.14-1-1.14z"/></svg>
+            </button>
+            <button type="submit" class="omni-go">Go</button>
           </form>
-          <div class="ac-box" id="serpAC"></div>
+          <div class="ac-panel" id="serpAC"></div>
+        </div>
+
+        <div style="margin-left:auto; display:flex; align-items:center; gap:8px;">
+          <button class="icon-btn" onclick="toggleTheme()" title="Toggle Theme">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2"/></svg>
+          </button>
+          <button class="icon-btn" onclick="switchScreen('activity')" title="Saved & History">★</button>
         </div>
       </div>
-      <div class="serp-tabs">
-        <div class="stab active" data-tab="all" onclick="setSerpTab('all')">All</div>
-        <div class="stab" data-tab="aimode" onclick="openAIMode(currentQuery || 'Albert Einstein')">AI Mode</div>
-        <div class="stab" data-tab="images" onclick="setSerpTab('images')">Images</div>
-        <div class="stab" data-tab="wiki" onclick="setSerpTab('wiki')">Wikipedia</div>
-        <div class="stab" data-tab="shards" onclick="setSerpTab('shards')">Fastx Web Index</div>
-        <div class="stab" data-tab="research" onclick="setSerpTab('research')">Papers & Code</div>
-        <div class="stab" data-tab="social" onclick="setSerpTab('social')">Portals</div>
+
+      <div class="serp-tabs-bar">
+        <div class="serp-tabs">
+          <button class="stab active" data-tab="all" onclick="switchTab('all')">All Results</button>
+          <button class="stab" data-tab="images" onclick="switchTab('images')">Images</button>
+          <button class="stab" data-tab="shards" onclick="switchTab('shards')">Fastx Shards</button>
+          <button class="stab" data-tab="wiki" onclick="switchTab('wiki')">Wikipedia</button>
+          <button class="stab" onclick="openAIMode(currentQuery)">⚡ AI Studio</button>
+        </div>
+        <div class="telemetry-strip" id="serpTelemetry">
+          <span id="telemetryTime">0ms</span> · <span id="telemetryCount">0 results</span>
+          <span class="lang-chip" id="telemetryLang">EN</span>
+        </div>
       </div>
     </div>
 
-    <div class="serp-body" id="serpBody">
-      <div class="serp-main-col">
-        <div class="lang-pill-info" id="serpMeta"></div>
-        <div id="instantWidgetArea"></div>
-        <div id="serpResults"></div>
-      </div>
-      <aside id="kpAside"><div class="kp-panel" id="kpPanel" style="display:none;"></div></aside>
+    <div class="serp-layout" id="serpLayout">
+      <div class="serp-main" id="serpMainCol"></div>
+      <aside id="serpRightCol"></aside>
     </div>
   </section>
 
-  <!-- SCREEN 3: AI MODE -->
+  <!-- SCREEN 3: AI STUDIO -->
   <section class="screen" id="screen-aimode">
-    <div class="ai-wrap">
-      <div class="ai-header-badge">
-        <span style="background:var(--ai-grad); -webkit-background-clip:text; -webkit-text-fill-color:transparent;">✦ Fastx AI Mode • Whole Wikipedia</span>
-        <span class="lang-chip" id="aiLangChip">Auto Language</span>
+    <div class="ai-studio">
+      <div class="ai-query-banner">
+        <div>
+          <div class="w-kicker">⚡ FASTX NEURAL SYNTHESIZER</div>
+          <h2 class="ai-query-h" id="aiQueryTitle">Research Workspace</h2>
+        </div>
+        <button class="ai-open-btn" onclick="executeSearch(currentQuery || 'Chhatrapati Shivaji Maharaj')">View Web Results →</button>
       </div>
-      <form class="pill-search" style="margin-bottom:18px;" onsubmit="handleAISubmit(event)">
-        <input id="aiInput" type="text" placeholder="Ask anything in English, मराठी, हिन्दी..." autocomplete="off" />
-        <button type="button" class="icon-btn" onclick="startVoice('aiInput', true)"><svg width="20" height="20" viewBox="0 0 24 24" fill="#444746"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15c-.08-.49-.49-.85-.98-.85-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08c3.02-.43 5.42-2.78 5.91-5.78.1-.6-.39-1.14-1-1.14z"/></svg></button>
-        <button type="submit" class="icon-btn" style="background:var(--blue); color:#fff; width:38px; height:38px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg></button>
+
+      <div id="aiStudioContent"></div>
+
+      <form class="omni-box" style="margin-top:24px;" onsubmit="handleAIFollowup(event)">
+        <input id="aiFollowInput" type="text" placeholder="Ask a follow-up question in English or मराठी..." autocomplete="off" />
+        <button type="submit" class="omni-go"><span>Ask AI</span></button>
       </form>
-      <div id="aiDirectContainer"></div>
-      <div id="aiImagesContainer"></div>
-      <div class="ai-card" id="aiAnswerCard"><div style="color:var(--muted);">Ask any question for a Whole-Wikipedia Direct Answer + Live Photos.</div></div>
     </div>
   </section>
 
-  <!-- SCREEN 4 & 5: NOTIFICATIONS & ACTIVITY -->
-  <section class="screen" id="screen-notifications"><div class="page-wrap"><div class="page-title">Index & Status</div><div id="notifList"></div></div></section>
-  <section class="screen" id="screen-activity"><div class="page-wrap"><div class="page-title"><span>Search Activity</span><button class="d-nav-btn" style="background:#fce8e6; color:#c5221f;" onclick="clearHistory()">Clear all</button></div><div id="activityList"></div></div></section>
-
-  <!-- LEGAL & DMCA MODAL -->
-  <div class="lightbox" id="legalModal" onclick="closeLegalModal(event)">
-    <div style="background:#fff; border-radius:18px; max-width:560px; padding:24px; color:var(--text); max-height:85vh; overflow-y:auto;" onclick="event.stopPropagation()">
-      <h2 style="margin:0 0 10px;">About Fastx & Site Removal (DMCA)</h2>
-      <p style="font-size:0.88rem; color:#4d5156;">Fastx is an educational, zero-cost, serverless search engine. We do not host copyrighted web content—we only crawl publicly available titles and short snippets, directing users to original creators.</p>
-      <h4 style="margin:14px 0 6px;">Attributions & Data Sources:</h4>
-      <ul style="font-size:0.84rem; color:#4d5156; padding-left:18px;">
-        <li>Weather forecast data provided by <strong>Open-Meteo.com</strong> (Non-Commercial Educational License) [1.3.1, 1.3.4].</li>
-        <li>Encyclopedia summaries and thumbnail images via <strong>Wikimedia API</strong> (CC BY-SA 4.0 / Public Domain) [1.2.1, 1.2.2].</li>
-        <li>Academic literature via <strong>OpenAlex API</strong>.</li>
-      </ul>
-      <h4 style="margin:14px 0 6px;">Website Removal / Contact:</h4>
-      <p style="font-size:0.84rem; color:#4d5156;">If you are a webmaster and want your URL removed from our index, please email our GitHub repository or contact: <code>admin@fastx-search.pages.dev</code>. We honor all <code>robots.txt</code> and valid removal requests within 24 hours.</p>
-      <button class="lb-btn" style="background:var(--blue); color:#fff; width:100%; margin-top:14px;" onclick="closeLegalModal()">Close</button>
+  <!-- SCREEN 4: INDEX & NOTIFICATIONS -->
+  <section class="screen" id="screen-notifications">
+    <div class="page-wrap">
+      <div class="page-head">
+        <h2 class="page-h">Index Telemetry &amp; Updates</h2>
+        <span class="b-badge">HYBRID SHARDS ONLINE</span>
+      </div>
+      <div class="bento-grid" style="margin:0 0 20px;">
+        <div class="bento-card col-6">
+          <div class="b-top"><span>Indexed Web Pages</span><span class="b-badge">ACTIVE</span></div>
+          <div class="b-val" id="idxPagesCount">49,540</div>
+          <div class="b-sub">Zero-cost static shard buckets (`idx/`)</div>
+        </div>
+        <div class="bento-card col-6">
+          <div class="b-top"><span>Indexed Domains</span><span class="b-badge amber">VERIFIED</span></div>
+          <div class="b-val" id="idxDomainsCount">1,890</div>
+          <div class="b-sub">Synced with Wikipedia &amp; Open-Meteo live</div>
+        </div>
+      </div>
+      <div id="notifList">
+        <div class="list-row" onclick="executeSearch('factpedia')">
+          <div>
+            <div style="font-weight:600;">Factpedia Marathi Integration Active</div>
+            <div style="font-size:0.82rem; color:var(--text-2);">Marathi &amp; Hindi live Knowledge Panel switching enabled</div>
+          </div>
+          <span class="b-badge">NEW</span>
+        </div>
+        <div class="list-row" onclick="executeSearch('Pune weather')">
+          <div>
+            <div style="font-weight:600;">Live Telemetry Widgets Online</div>
+            <div style="font-size:0.82rem; color:var(--text-2);">Weather, Currency FX, Audio Dictionary &amp; Safe Math Engine</div>
+          </div>
+          <span class="b-badge">LIVE</span>
+        </div>
+      </div>
     </div>
-  </div>
+  </section>
 
-  <!-- IMAGE LIGHTBOX -->
-  <div class="lightbox" id="lightbox" onclick="closeLightbox(event)">
-    <img id="lbImg" src="" alt="" /><div class="lightbox-cap" id="lbCap"></div>
-    <div class="lightbox-actions">
-      <a id="lbSource" href="#" target="_blank" rel="noopener" class="lb-btn" style="background:#1a73e8; color:#fff; text-decoration:none;">Open Source ↗</a>
-      <button class="lb-btn" style="background:#fff; color:#111;" onclick="closeLightbox()">Close</button>
+  <!-- SCREEN 5: SAVED & ACTIVITY -->
+  <section class="screen" id="screen-activity">
+    <div class="page-wrap">
+      <div class="page-head">
+        <h2 class="page-h">Saved &amp; Search History</h2>
+        <button class="ai-open-btn" onclick="clearAllHistory()">Clear History</button>
+      </div>
+      <div class="sec-head"><div class="sec-title">★ Bookmarked Results</div></div>
+      <div id="bookmarksList" style="margin-bottom:24px;"></div>
+
+      <div class="sec-head"><div class="sec-title">◷ Recent Searches</div></div>
+      <div id="historyList"></div>
     </div>
-  </div>
+  </section>
 
-  <!-- BOTTOM MOBILE NAV -->
-  <nav class="bottom-nav">
-    <button class="bnav-item active" data-bnav="home" onclick="switchScreen('home')"><div class="bnav-pill"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></div><span>Home</span></button>
-    <button class="bnav-item" data-bnav="search" onclick="switchScreen('search')"><div class="bnav-pill"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg></div><span>Search</span></button>
-    <button class="bnav-item" data-bnav="notifications" onclick="switchScreen('notifications')"><div class="bnav-pill"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22c1.1 0 2-.9 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg></div><span>Notifications</span></button>
-    <button class="bnav-item" data-bnav="activity" onclick="switchScreen('activity')"><div class="bnav-pill"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg></div><span>Activity</span></button>
+  <!-- MOBILE FLOATING DOCK -->
+  <nav class="mobile-dock">
+    <button class="m-nav active" data-mnav="home" onclick="switchScreen('home')">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      Home
+    </button>
+    <button class="m-nav" data-mnav="search" onclick="switchScreen('search')">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      Search
+    </button>
+    <button class="m-nav" data-mnav="aimode" onclick="openAIMode(currentQuery || 'Who is Chhatrapati Shivaji Maharaj')">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></svg>
+      AI
+    </button>
+    <button class="m-nav" data-mnav="activity" onclick="switchScreen('activity')">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+      Saved
+    </button>
   </nav>
 
+  <!-- IMAGE LIGHTBOX -->
+  <div class="modal-backdrop" id="lightboxModal" onclick="if(event.target===this) closeLightbox()">
+    <div class="lightbox-inner">
+      <img id="lbImg" src="" alt="Preview" />
+      <div class="lb-cap" id="lbCap"></div>
+      <div class="lb-btns">
+        <a class="lb-btn primary" id="lbLink" href="#" target="_blank" rel="noopener">Open Original</a>
+        <button class="lb-btn" onclick="closeLightbox()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEGAL / DMCA MODAL -->
+  <div class="modal-backdrop" id="legalModal" onclick="if(event.target===this) closeLegalModal()">
+    <div class="modal-card">
+      <div class="w-kicker">ABOUT FASTX SEARCH</div>
+      <h3 style="font-family:var(--font-display); margin:4px 0 10px;">Hybrid Web Index &amp; Attribution</h3>
+      <p style="font-size:0.88rem; color:var(--text-2); line-height:1.6;">
+        Fastx is a zero-cost hybrid search engine combining local static shard indexes with live Wikipedia, Wikimedia Commons, Open-Meteo, and Dictionary datasets.
+      </p>
+      <p style="font-size:0.86rem; color:var(--text-2); line-height:1.6;">
+        <strong>DMCA / Remove URL:</strong> Site owners wishing to exclude a domain from Fastx Shards can raise an issue or PR on the repository.
+      </p>
+      <div style="text-align:right; margin-top:16px;">
+        <button class="omni-go" onclick="closeLegalModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Optional existing q.js shard engine (gracefully skipped if standalone) -->
+  <script src="q.js" defer></script>
+
   <script>
-    // =========================================================================
-    // 1. LIVE JSDELIVR CDN (shravan-info/fastx-data@v1)
-    // =========================================================================
-    const SHARD_CDN = "https://cdn.jsdelivr.net/gh/shravan-info/fastx-data@v1";
-
-    const SOCIAL_PORTALS = [
-      ["https://www.google.com", "Google", "Search the world's information, images, videos, and web services.", "google search", "G"],
-      ["https://www.youtube.com", "YouTube", "Watch and stream videos, music, shorts, and educational channels.", "youtube video music", "Y"],
-      ["https://www.instagram.com", "Instagram", "Share photos, Reels, Stories, and connect with creators.", "instagram reels photos", "I"],
-      ["https://factpedia-mr.pages.dev/", "Factpedia Marathi", "Free Marathi encyclopedia covering history, India, Maharashtra, and science.", "factpedia marathi india maharashtra", "F"],
-      ["https://maps.google.com", "Google Maps", "Find directions, real-time traffic, and local places.", "google maps navigation", "G"],
-      ["https://translate.google.com", "Google Translate", "Translate text across 100+ languages including Marathi & Hindi.", "google translate marathi hindi", "G"],
-      ["https://github.com", "GitHub", "Open-source software repositories and developer tools.", "github coding", "G"]
+    /* ==========================================================================
+       1. FASTX SHARD & Q.JS ADAPTER (तुमचा q.js / meta.json इथे जोडा)
+       ========================================================================== */
+    const PORTAL_SEEDS = [
+      { title: "Factpedia Marathi — मराठी ज्ञानकोश", url: "https://mr.wikipedia.org/wiki/%E0%A4%AE%E0%A5%81%E0%A4%96%E0%A4%AA%E0%A5%83%E0%A4%B7%E0%A5%8D%E0%A4%A0", domain: "mr.wikipedia.org", desc: "मराठीतील ऐतिहासिक, वैज्ञानिक आणि माहितीपूर्ण लेखांचा संग्रह.", source: "SHARD", tags: ["factpedia", "marathi", "मराठी"] },
+      { title: "YouTube — Video & Music Streaming", url: "https://www.youtube.com/", domain: "youtube.com", desc: "Watch videos, tutorials, music, and live streams worldwide.", source: "PORTAL", tags: ["youtube", "yt", "video"] },
+      { title: "GitHub — Developer Code Hosting", url: "https://github.com/", domain: "github.com", desc: "Build, ship, and maintain open-source repositories & Fastx data.", source: "PORTAL", tags: ["github", "code", "fastx"] },
+      { title: "Python Programming Language", url: "https://www.python.org/", domain: "python.org", desc: "Official Python documentation, downloads, and developer ecosystem.", source: "SHARD", tags: ["python", "coding", "programming"] }
     ];
 
-    const QUICK_SUGGESTIONS = [
-      "Maharashtra", "Factpedia", "Python documentation", "BBC Marathi", "Nature science", "Forbes", "Node.js",
-      "The Hindu", "ISRO Chandrayaan-3", "Chhatrapati Shivaji Maharaj", "Pune weather", "100 USD to INR", "define algorithm"
-    ];
+    const FASTX_ADAPTER = {
+      async loadStats() {
+        try {
+          const res = await fetch("meta.json");
+          if (res.ok) {
+            const meta = await res.json();
+            const pages = meta.pages || meta.totalPages || meta.count || 49540;
+            const domains = meta.domains || meta.totalDomains || 1890;
+            document.getElementById("headerShardBadge").textContent = `${Number(pages).toLocaleString()} Shards`;
+            document.getElementById("bentoShardVal").textContent = Number(pages).toLocaleString();
+            document.getElementById("bentoShardSub").textContent = `${Number(domains).toLocaleString()} Verified Domains Indexed`;
+            document.getElementById("idxPagesCount").textContent = Number(pages).toLocaleString();
+            document.getElementById("idxDomainsCount").textContent = Number(domains).toLocaleString();
+          }
+        } catch (_) { /* Standalone fallback already displayed */ }
+      },
 
-    const LANG_NAMES = {
-      en: "English", mr: "मराठी", hi: "हिन्दी", ta: "தமிழ்", bn: "বাংলা", te: "తెలుగు",
-      gu: "ગુજરાતી", kn: "ಕನ್ನಡ", ml: "മലയാളം", ja: "日本語", ar: "العربية", ru: "Русский",
-      es: "Español", fr: "Français", de: "Deutsch"
+      async searchLocalShards(query) {
+        // जर तुमच्या q.js मध्ये searchFastx किंवा queryIndex फंक्शन असेल तर इथे कॉल होईल:
+        try {
+          if (typeof window.fastxQuery === "function") {
+            const res = await window.fastxQuery(query);
+            if (Array.isArray(res) && res.length) return res;
+          }
+          if (typeof window.searchShards === "function") {
+            const res = await window.searchShards(query);
+            if (Array.isArray(res) && res.length) return res;
+          }
+        } catch (err) { console.warn("Shard engine hook:", err); }
+
+        const q = query.toLowerCase();
+        return PORTAL_SEEDS.filter(p =>
+          p.title.toLowerCase().includes(q) ||
+          p.desc.toLowerCase().includes(q) ||
+          p.tags.some(t => q.includes(t))
+        );
+      }
     };
 
-    const STOP_WORDS = new Set([
-      "the","and","for","that","with","this","from","are","was","were","have","has","had",
-      "not","but","what","who","when","where","why","how","is","in","on","of","to","a","an",
-      "आहे","आहेत","नाही","आणि","या","ते","ही","हा","मध्ये","एक","वर","ती","त्या","पण","किंवा"
-    ]);
-
-    let currentQuery = "", currentLang = "en", currentSerpTab = "all";
-    let shardDomains = null, shardMeta = { total_pages: 49540, docs_per_file: 100 };
-    const IDX_CACHE = new Map(), DOC_CACHE = new Map();
-    let rankedPids = [], shownCount = 0, loadedShardDocs = [], liveWikiHits = [], liveImageHits = [], liveResearchHits = [];
+    /* ==========================================================================
+       2. STATE, THEME & SECURITY HELPERS
+       ========================================================================== */
+    let currentQuery = "";
+    let currentTab = "all";
+    let searchIntent = "all";
+    let acTimer = null;
+    let acIndex = -1;
+    let cachedResults = { shards: [], wiki: [], images: [], kp: null, widgetsHtml: "", aiBrief: "" };
+    let wikiOffset = 0;
     let deferredPrompt = null;
-    let activeAbortController = null;
 
-    // Detect Slow Connection / Data Saver
-    function isSlowConnection() {
-      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-      if (!conn) return false;
-      return conn.saveData || conn.effectiveType === '2g' || conn.effectiveType === 'slow-2g';
+    function escHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
     }
 
-    function detectLanguage(text) {
-      const t = text.trim();
-      if (/[\u0900-\u097F]/.test(t)) {
-        const mr = /[ळऱ]|(आहे|आहेत|नाही|माहिती|कसे|काय|मराठी|महाराष्ट्र|पुणे|मुंबई|शिवाजी|इतिहास|बद्दल|मध्ये|साठी|हवामान)/;
-        const hi = /(है|हैं|क्या|कैसे|क्यों|में|की|का|के|हिंदी|मौसम)/;
-        return (mr.test(t) || !hi.test(t)) ? "mr" : "hi";
-      }
-      if (/[\u0B80-\u0BFF]/.test(t)) return "ta";
-      if (/[\u0980-\u09FF]/.test(t)) return "bn";
-      if (/[\u0C00-\u0C7F]/.test(t)) return "te";
-      if (/[\u0A80-\u0AFF]/.test(t)) return "gu";
-      if (/[\u0C80-\u0CFF]/.test(t)) return "kn";
-      if (/[\u0D00-\u0D7F]/.test(t)) return "ml";
-      if (/[\u3040-\u30FF\u4E00-\u9FAF]/.test(t)) return "ja";
-      if (/[\u0600-\u06FF]/.test(t)) return "ar";
-      return "en";
-    }
-
-    function shardHash(word) {
-      let h = 2166136261;
-      for (let i = 0; i < word.length; i++) {
-        h ^= word.charCodeAt(i);
-        h = Math.imul(h, 16777619) >>> 0;
-      }
-      return h.toString(16).padStart(8, "0").slice(0, 3);
-    }
-
-    function tokenize(text) {
-      return text.toLowerCase().replace(/[।॥.,\/#!$%\^&\*;:{}=\-_`~()?"'<>|\[\]+]+/g, " ").trim().split(/\s+/).filter(w => w.length >= 2);
-    }
-
-    // =========================================================================
-    // 2. ULTRA-FAST SHARDED SEARCH (0.15s STREAMING)
-    // =========================================================================
-    async function initShards() {
-      if (shardDomains) return;
+    function safeUrl(url) {
       try {
-        const [dRes, mRes] = await Promise.all([
-          fetch(`${SHARD_CDN}/domains.json`, { cache: "force-cache" }),
-          fetch(`${SHARD_CDN}/meta.json`, { cache: "force-cache" })
-        ]);
-        if (dRes.ok) shardDomains = await dRes.json();
-        if (mRes.ok) shardMeta = await mRes.json();
-        if (shardDomains) {
-          document.getElementById("shardCountCard").textContent = `${Number(shardMeta.total_pages).toLocaleString()} Pages`;
-          renderNotifications();
-        }
-      } catch (_) {}
+        const u = new URL(url, location.href);
+        return (u.protocol === "https:" || u.protocol === "http:") ? u.href : "#";
+      } catch { return "#"; }
     }
 
-    async function fetchIdxShard(word) {
-      const h = shardHash(word);
-      if (!IDX_CACHE.has(h)) {
-        try {
-          const r = await fetch(`${SHARD_CDN}/idx/${h[0]}/${h}.tsv`, { cache: "force-cache" });
-          IDX_CACHE.set(h, r.ok ? await r.text() : "");
-        } catch (_) { IDX_CACHE.set(h, ""); }
-      }
-      const raw = IDX_CACHE.get(h);
-      if (!raw) return [];
-      for (const line of raw.split(/\r?\n/)) {
-        const tab = line.indexOf("\t");
-        if (tab > 0 && line.slice(0, tab) === word) {
-          return line.slice(tab + 1).split(",").map(p => {
-            const [pid, sc] = p.split(":");
-            return { pid: Number(pid), sc: Number(sc) };
-          });
-        }
-      }
-      return [];
+    // Safe arithmetic evaluator without eval()
+    function safeMathEval(expr) {
+      const clean = expr.replace(/\s+/g, "");
+      if (!/^[\d+\-*/().%]{3,40}$/.test(clean) || !/[+\-*/%]/.test(clean)) return null;
+      try {
+        let i = 0;
+        const parseExpr = () => {
+          let left = parseTerm();
+          while (clean[i] === "+" || clean[i] === "-") {
+            const op = clean[i++];
+            const right = parseTerm();
+            left = op === "+" ? left + right : left - right;
+          }
+          return left;
+        };
+        const parseTerm = () => {
+          let left = parseFactor();
+          while (clean[i] === "*" || clean[i] === "/" || clean[i] === "%") {
+            const op = clean[i++];
+            const right = parseFactor();
+            if ((op === "/" || op === "%") && right === 0) throw new Error("Div0");
+            left = op === "*" ? left * right : op === "/" ? left / right : left % right;
+          }
+          return left;
+        };
+        const parseFactor = () => {
+          if (clean[i] === "(") { i++; const v = parseExpr(); if (clean[i] !== ")") throw new Error("Paren"); i++; return v; }
+          if (clean[i] === "-") { i++; return -parseFactor(); }
+          const match = clean.slice(i).match(/^\d+(?:\.\d+)?/);
+          if (!match) throw new Error("Num");
+          i += match[0].length;
+          return parseFloat(match[0]);
+        };
+        const val = parseExpr();
+        if (i !== clean.length || !Number.isFinite(val)) return null;
+        return Number.isInteger(val) ? val : Number(val.toFixed(6));
+      } catch { return null; }
     }
 
-    async function fetchDocItems(pids, rawQuery) {
-      const perFile = shardMeta.docs_per_file || 100;
-      const neededFiles = [...new Set(pids.map(id => Math.floor(id / perFile)))];
-      await Promise.all(neededFiles.map(async fidx => {
-        if (DOC_CACHE.has(fidx)) return;
-        const folder = String(Math.floor(fidx / 100)).padStart(2, "0");
-        const fname = String(fidx).padStart(4, "0");
-        try {
-          const r = await fetch(`${SHARD_CDN}/docs/${folder}/${fname}.tsv`, { cache: "force-cache" });
-          DOC_CACHE.set(fidx, r.ok ? (await r.text()).split(/\r?\n/) : []);
-        } catch (_) { DOC_CACHE.set(fidx, []); }
-      }));
-
-      const qLow = rawQuery.toLowerCase();
-      const out = [];
-
-      for (const pid of pids) {
-        const fidx = Math.floor(pid / perFile);
-        const line = (DOC_CACHE.get(fidx) || [])[pid % perFile];
-        if (!line) continue;
-        const [did, path, title, desc] = line.split("\t");
-        const origin = (shardDomains && shardDomains[did]) ? shardDomains[did] : "https://factpedia-mr.pages.dev";
-        const host = origin.replace(/^https?:\/\//, "");
-        const fullUrl = origin + path;
-
-        // ★ GOOGLE-GRADE RANKING BOOST ★
-        let boostScore = 0;
-        if (path === "/" || path === "" || path.length < 5) boostScore += 35; // Root domain boost!
-        if (title.toLowerCase().includes(qLow)) boostScore += 25;              // Title match
-        if (origin.includes("gov.in") || origin.includes("factpedia")) boostScore += 20; // Official boost
-
-        out.push({
-          site: host.replace(/^www\./, ""),
-          url: fullUrl,
-          title: title || host,
-          desc: desc || "",
-          icon: host.replace(/^www\./, "")[0]?.toUpperCase() || "W",
-          type: "shard",
-          rank: boostScore
-        });
-      }
-
-      // Sort with clean URL & authority boost
-      out.sort((a, b) => b.rank - a.rank);
-      return out;
+    function initTheme() {
+      const saved = localStorage.getItem("fastx_theme") || "dark";
+      document.documentElement.setAttribute("data-theme", saved);
+      document.getElementById("metaThemeColor").content = saved === "dark" ? "#07090e" : "#f4f6f9";
     }
 
-    async function searchShardsProgressive(q) {
-      if (!shardDomains) await initShards();
-      if (!shardDomains) return;
-
-      let tokens = tokenize(q).filter(w => !STOP_WORDS.has(w));
-      if (!tokens.length) tokens = tokenize(q);
-      if (!tokens.length) return;
-
-      const lists = await Promise.all(tokens.map(t => fetchIdxShard(t)));
-      const map = new Map();
-      lists.forEach(list => {
-        for (const { pid, sc } of list) {
-          const cur = map.get(pid) || { pid, sc: 0, hits: 0 };
-          cur.sc += sc; cur.hits += 1;
-          map.set(pid, cur);
-        }
-      });
-
-      rankedPids = Array.from(map.values())
-        .sort((a, b) => (b.hits * 150 + b.sc) - (a.hits * 150 + a.sc))
-        .map(x => x.pid);
-
-      shownCount = 0;
-      loadedShardDocs = [];
-
-      // Stream the first 10 immediately in <0.2s!
-      await loadMoreShards(10);
+    function toggleTheme() {
+      const cur = document.documentElement.getAttribute("data-theme");
+      const next = cur === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      localStorage.setItem("fastx_theme", next);
+      document.getElementById("metaThemeColor").content = next === "dark" ? "#07090e" : "#f4f6f9";
     }
 
-    async function loadMoreShards(batch = 10) {
-      const nextPids = rankedPids.slice(shownCount, shownCount + batch);
-      if (!nextPids.length) return;
-      shownCount += nextPids.length;
-      const items = await fetchDocItems(nextPids, currentQuery);
-      loadedShardDocs.push(...items);
-      renderSerpResults();
-    }
-
-    // =========================================================================
-    // 3. PROGRESSIVE STREAMING SEARCH ORCHESTRATION
-    // =========================================================================
+    /* ==========================================================================
+       3. NAVIGATION & ROUTER
+       ========================================================================== */
     function switchScreen(name) {
       document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
-      document.getElementById(`screen-${name}`).classList.add("active");
-      document.getElementById("mainHeader").style.display = (name === "search") ? "none" : "flex";
+      const target = document.getElementById("screen-" + name);
+      if (target) target.classList.add("active");
+
+      const header = document.getElementById("mainHeader");
+      header.classList.toggle("hidden-on-serp", name === "search");
+
       document.querySelectorAll(".d-nav-btn").forEach(b => b.classList.toggle("active", b.dataset.nav === name));
-      document.querySelectorAll(".bnav-item").forEach(b => b.classList.toggle("active", b.dataset.bnav === name || (name === "aimode" && b.dataset.bnav === "search")));
+      document.querySelectorAll(".m-nav").forEach(b => b.classList.toggle("active", b.dataset.mnav === name));
+
       if (name === "activity") renderActivity();
-      window.scrollTo(0, 0);
+      if (name === "search" && !currentQuery) {
+        document.getElementById("serpInput").focus();
+      }
+      window.scrollTo({ top: 0, behavior: "instant" });
     }
 
-    function handleSearchSubmit(e, id) { e.preventDefault(); const v = document.getElementById(id).value.trim(); if (v) executeSearch(v); }
-    function executeImageJump() { const q = document.getElementById("homeInput").value.trim() || "Maharashtra forts"; currentSerpTab = "images"; executeSearch(q).then(() => setSerpTab("images")); }
+    function setIntent(intent) {
+      searchIntent = intent;
+      document.querySelectorAll(".intent-btn").forEach(b => b.classList.toggle("active", b.dataset.intent === intent));
+      const inp = document.getElementById("homeInput");
+      if (intent === "factpedia" && !inp.value.trim()) {
+        executeSearch("factpedia");
+      } else {
+        inp.focus();
+      }
+    }
 
-    async function executeSearch(query, overrideLang = null) {
-      const q = query.trim();
+    /* ==========================================================================
+       4. AUTOCOMPLETE & KEYBOARD NAVIGATION
+       ========================================================================== */
+    function clearInput(inputId, acId) {
+      const inp = document.getElementById(inputId);
+      inp.value = "";
+      inp.focus();
+      document.getElementById(acId).classList.remove("open");
+      const clr = document.getElementById(inputId === "homeInput" ? "homeClear" : "serpClear");
+      if (clr) clr.classList.remove("show");
+    }
+
+    function onTypeAC(inputId, boxId) {
+      const inp = document.getElementById(inputId);
+      const box = document.getElementById(boxId);
+      const clr = document.getElementById(inputId === "homeInput" ? "homeClear" : "serpClear");
+      const val = inp.value.trim();
+      if (clr) clr.classList.toggle("show", val.length > 0);
+
+      clearTimeout(acTimer);
+      acIndex = -1;
+      if (!val) { box.classList.remove("open"); return; }
+
+      // Instant math preview inside autocomplete
+      const mathRes = safeMathEval(val);
+      if (mathRes !== null) {
+        box.innerHTML = `<div class="ac-item" onclick="executeSearch('${escHtml(val)}')">
+          <span>= <strong>${escHtml(mathRes)}</strong></span>
+          <span class="ac-tag">CALCULATOR</span>
+        </div>`;
+        box.classList.add("open");
+        return;
+      }
+
+      acTimer = setTimeout(async () => {
+        try {
+          const isMr = /[\u0900-\u097F]/.test(val);
+          const host = isMr ? "mr.wikipedia.org" : "en.wikipedia.org";
+          const r = await fetch(`https://${host}/w/api.php?action=opensearch&search=${encodeURIComponent(val)}&limit=6&format=json&origin=*`);
+          const data = await r.json();
+          const list = data[1] || [];
+          if (!list.length) { box.classList.remove("open"); return; }
+          box.innerHTML = list.map((item, idx) => `
+            <div class="ac-item" data-idx="${idx}" onclick="pickAC('${inputId}', '${boxId}', '${escHtml(item).replace(/'/g, "\\'")}')">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <span>${escHtml(item)}</span>
+              <span class="ac-tag">WIKI</span>
+            </div>
+          `).join("");
+          box.classList.add("open");
+        } catch { box.classList.remove("open"); }
+      }, 170);
+    }
+
+    function pickAC(inputId, boxId, text) {
+      document.getElementById(inputId).value = text;
+      document.getElementById(boxId).classList.remove("open");
+      executeSearch(text);
+    }
+
+    function handleACKeys(e, inputId, boxId) {
+      const box = document.getElementById(boxId);
+      const items = box.querySelectorAll(".ac-item");
+      if (!box.classList.contains("open") || !items.length) return;
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        acIndex = (acIndex + 1) % items.length;
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        acIndex = (acIndex - 1 + items.length) % items.length;
+      } else if (e.key === "Escape") {
+        box.classList.remove("open"); return;
+      } else if (e.key === "Enter" && acIndex >= 0) {
+        e.preventDefault();
+        items[acIndex].click();
+        return;
+      } else return;
+      items.forEach((el, idx) => el.classList.toggle("selected", idx === acIndex));
+      const picked = items[acIndex]?.querySelector("span")?.textContent;
+      if (picked && !picked.startsWith("=")) document.getElementById(inputId).value = picked;
+    }
+
+    function handleSearchSubmit(e, inputId) {
+      e.preventDefault();
+      document.querySelectorAll(".ac-panel").forEach(p => p.classList.remove("open"));
+      const q = document.getElementById(inputId).value.trim();
+      if (!q) return;
+      if (inputId === "homeInput" && searchIntent === "ai") return openAIMode(q);
+      if (inputId === "homeInput" && searchIntent === "images") return executeSearch(q, "images");
+      executeSearch(q);
+    }
+
+    function executeImageJump(inputId) {
+      const q = document.getElementById(inputId).value.trim() || "Maharashtra forts";
+      executeSearch(q, "images");
+    }
+
+    /* ==========================================================================
+       5. SMART INSTANT WIDGETS (MATH, WEATHER, FX, DICTIONARY)
+       ========================================================================== */
+    const WMO_DESC = {
+      0: "Clear Sky", 1: "Mainly Clear", 2: "Partly Cloudy", 3: "Overcast",
+      45: "Foggy", 51: "Light Drizzle", 61: "Light Rain", 63: "Moderate Rain",
+      80: "Rain Showers", 95: "Thunderstorm"
+    };
+
+    async function buildSmartWidget(query) {
+      // A. Math Calculator
+      const mathVal = safeMathEval(query);
+      if (mathVal !== null) {
+        return `<div class="widget-box">
+          <div class="w-kicker">INSTANT CALCULATOR</div>
+          <div class="w-big">${escHtml(mathVal)}</div>
+          <div class="w-sub">${escHtml(query)} = ${escHtml(mathVal)}</div>
+        </div>`;
+      }
+
+      // B. Currency Converter (e.g., "100 USD to INR")
+      const fxMatch = query.match(/^(\d+(?:\.\d+)?)\s*([a-zA-Z]{3})\s*(?:to|in)\s*([a-zA-Z]{3})$/i);
+      if (fxMatch) {
+        const amt = parseFloat(fxMatch[1]);
+        const from = fxMatch[2].toUpperCase();
+        const to = fxMatch[3].toUpperCase();
+        try {
+          const r = await fetch(`https://open.er-api.com/v6/latest/${from}`);
+          const d = await r.json();
+          const rate = d?.rates?.[to];
+          if (rate) {
+            const converted = (amt * rate).toFixed(2);
+            return `<div class="widget-box">
+              <div class="w-kicker">LIVE CURRENCY CONVERTER</div>
+              <div class="w-big" id="fxHeroOut">${escHtml(converted)} ${escHtml(to)}</div>
+              <div class="w-sub">1 ${escHtml(from)} = ${rate.toFixed(4)} ${escHtml(to)}</div>
+              <div class="fx-grid">
+                <div class="fx-input-group">
+                  <input type="number" id="fxLeft" value="${amt}" oninput="recalcFX(${rate}, 'left')" />
+                  <span class="fx-code">${escHtml(from)}</span>
+                </div>
+                <span style="color:var(--muted)">⇄</span>
+                <div class="fx-input-group">
+                  <input type="number" id="fxRight" value="${converted}" oninput="recalcFX(${rate}, 'right')" />
+                  <span class="fx-code">${escHtml(to)}</span>
+                </div>
+              </div>
+            </div>`;
+          }
+        } catch {}
+      }
+
+      // C. Weather Widget (e.g., "Pune weather" or "weather in Mumbai")
+      if (/\bweather\b/i.test(query)) {
+        const city = query.replace(/\b(weather|in|today|forecast|temperature)\b/gi, "").trim() || "Pune";
+        try {
+          const gRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`);
+          const gData = await gRes.json();
+          const place = gData?.results?.[0];
+          if (place) {
+            const wRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m,weather_code&timezone=auto`);
+            const wData = await wRes.json();
+            const c = wData.current;
+            const cond = WMO_DESC[c.weather_code] || "Atmospheric";
+            return `<div class="widget-box">
+              <div class="w-head">
+                <div>
+                  <div class="w-kicker">OPEN-METEO LIVE TELEMETRY • ${escHtml(place.name)}, ${escHtml(place.country || "")}</div>
+                  <div class="w-big">${Math.round(c.temperature_2m)}°C</div>
+                  <div class="w-sub">${escHtml(cond)} · Feels like ${Math.round(c.apparent_temperature)}°C</div>
+                </div>
+                <div style="text-align:right; font-family:var(--font-mono); font-size:0.78rem; color:var(--text-2);">
+                  <div>Humidity: ${c.relative_humidity_2m}%</div>
+                  <div>Wind: ${c.wind_speed_10m} km/h</div>
+                </div>
+              </div>
+            </div>`;
+          }
+        } catch {}
+      }
+
+      // D. Dictionary Widget ("define algorithm" or "meaning of serendipity")
+      const dictMatch = query.match(/^(?:define|meaning of|definition of)\s+([a-zA-Z-]+)$/i);
+      if (dictMatch) {
+        const word = dictMatch[1].toLowerCase();
+        try {
+          const r = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`);
+          if (r.ok) {
+            const d = await r.json();
+            const entry = d[0];
+            const phonetic = entry.phonetic || entry.phonetics?.find(p => p.text)?.text || "";
+            const audio = entry.phonetics?.find(p => p.audio)?.audio || "";
+            const meaning = entry.meanings?.[0];
+            const def = meaning?.definitions?.[0]?.definition || "";
+            const ex = meaning?.definitions?.[0]?.example || "";
+            return `<div class="widget-box">
+              <div class="w-head">
+                <div>
+                  <div class="w-kicker">DICTIONARY • ${escHtml(meaning?.partOfSpeech || "word")}</div>
+                  <div class="w-big" style="font-size:1.75rem;">${escHtml(entry.word)} <span style="font-size:1rem;color:var(--muted);font-weight:400;">${escHtml(phonetic)}</span></div>
+                </div>
+                <button class="dict-audio-btn" onclick="speakWord('${escHtml(entry.word)}', '${safeUrl(audio)}')">🔊 Listen</button>
+              </div>
+              <div class="w-sub" style="margin-top:10px; color:var(--text);">${escHtml(def)}</div>
+              ${ex ? `<div class="w-sub" style="font-style:italic;">“${escHtml(ex)}”</div>` : ""}
+            </div>`;
+          }
+        } catch {}
+      }
+      return "";
+    }
+
+    function recalcFX(rate, dir) {
+      const L = document.getElementById("fxLeft");
+      const R = document.getElementById("fxRight");
+      const H = document.getElementById("fxHeroOut");
+      if (!L || !R) return;
+      if (dir === "left") {
+        const v = (parseFloat(L.value || 0) * rate).toFixed(2);
+        R.value = v;
+        if (H) H.textContent = `${v} ${H.textContent.split(" ").pop()}`;
+      } else {
+        const v = (parseFloat(R.value || 0) / rate).toFixed(2);
+        L.value = v;
+      }
+    }
+
+    function speakWord(word, audioUrl) {
+      if (audioUrl && audioUrl !== "#") {
+        new Audio(audioUrl).play().catch(() => {});
+      } else if ("speechSynthesis" in window) {
+        speechSynthesis.speak(new SpeechSynthesisUtterance(word));
+      }
+    }
+
+    /* ==========================================================================
+       6. CORE HYBRID SEARCH EXECUTION (SHARDS + WIKI + IMAGES + KP)
+       ========================================================================== */
+    async function executeSearch(query, tabOverride) {
+      const q = (query || "").trim();
       if (!q) return;
 
-      if (activeAbortController) activeAbortController.abort();
-      activeAbortController = new AbortController();
-      const signal = activeAbortController.signal;
-
       currentQuery = q;
-      currentLang = overrideLang || detectLanguage(q);
+      currentTab = tabOverride || "all";
+      wikiOffset = 0;
+
       document.getElementById("homeInput").value = q;
       document.getElementById("serpInput").value = q;
-      document.getElementById("aiInput").value = q;
-      document.getElementById("homeAC").style.display = "none";
-      document.getElementById("serpAC").style.display = "none";
+      document.getElementById("serpClear").classList.add("show");
 
-      saveHistory(q, currentLang);
+      saveHistory(q);
       switchScreen("search");
+      updateTabUI();
+
+      const mainCol = document.getElementById("serpMainCol");
+      const rightCol = document.getElementById("serpRightCol");
+      mainCol.innerHTML = `<div class="skeleton" style="height:110px;margin-bottom:16px;"></div>
+        <div class="skeleton" style="height:95px;margin-bottom:12px;"></div>
+        <div class="skeleton" style="height:95px;"></div>`;
+      rightCol.innerHTML = `<div class="skeleton" style="height:280px;"></div>`;
 
       const t0 = performance.now();
-      rankedPids = []; loadedShardDocs = []; liveWikiHits = []; liveImageHits = []; liveResearchHits = [];
-      document.getElementById("serpResults").innerHTML = `<div style="color:var(--muted); padding:10px 0;">Searching ${Number(shardMeta.total_pages).toLocaleString()} pages & Wikipedia...</div>`;
+      const isMarathi = /[\u0900-\u097F]/.test(q) || /factpedia|marathi/i.test(q);
+      const wikiLang = isMarathi ? "mr" : "en";
+      document.getElementById("telemetryLang").textContent = isMarathi ? "मराठी / EN" : "EN";
 
-      // 1) Instant Local Widgets & Instant Shard Results (0.15s - 0.3s First Paint!)
-      runInstantWidgets(q);
-      await searchShardsProgressive(q);
+      const [widgetsHtml, shards, wikiData, imgData] = await Promise.all([
+        buildSmartWidget(q),
+        FASTX_ADAPTER.searchLocalShards(q),
+        fetchWikiSearch(q, wikiLang, 0),
+        fetchWikimediaImages(q)
+      ]);
 
-      const firstSec = ((performance.now() - t0) / 1000).toFixed(3);
-      document.getElementById("serpMeta").innerHTML =
-        `<span>About ${(rankedPids.length + 10).toLocaleString()} results (${firstSec} sec)</span>` +
-        `<span class="lang-chip">Auto: ${LANG_NAMES[currentLang] || currentLang}</span>` +
-        (isSlowConnection() ? `<span class="lang-chip" style="background:#fce8e6; color:#c5221f;">Low-Data Mode</span>` : "");
-      renderSerpResults();
+      const dt = Math.max(12, Math.round(performance.now() - t0));
+      cachedResults = {
+        shards,
+        wiki: wikiData,
+        images: imgData,
+        widgetsHtml,
+        wikiLang,
+        kp: null
+      };
 
-      // 2) Background Stream: Wikipedia, Images & Research (Never blocks Shards!)
-      const bgTasks = [fetchWikipediaSERP(q, currentLang, signal)];
-      if (!isSlowConnection() && currentSerpTab !== "shards") {
-        bgTasks.push(fetchImages(q, signal));
+      document.getElementById("telemetryTime").textContent = `${dt}ms`;
+      document.getElementById("telemetryCount").textContent = `${shards.length + wikiData.length} results`;
+
+      renderSERP();
+      if (wikiData.length && currentTab !== "images") {
+        loadKnowledgePanel(wikiData[0].title, wikiLang);
+      } else {
+        rightCol.innerHTML = "";
       }
-      bgTasks.push(fetchOpenAlexAndGitHub(q, signal));
+    }
 
-      Promise.allSettled(bgTasks).then(() => {
-        renderSerpResults();
+    async function fetchWikiSearch(q, lang, offset = 0) {
+      const cleanQ = /factpedia/i.test(q) ? "महाराष्ट्र" : q;
+      try {
+        const res = await fetch(`https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(cleanQ)}&srlimit=10&sroffset=${offset}&format=json&origin=*`);
+        const data = await res.json();
+        return (data?.query?.search || []).map(item => ({
+          title: item.title,
+          url: `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(item.title.replace(/ /g, "_"))}`,
+          domain: `${lang}.wikipedia.org`,
+          desc: item.snippet.replace(/<[^>]+>/g, ""),
+          source: "WIKI"
+        }));
+      } catch { return []; }
+    }
+
+    async function fetchWikimediaImages(q) {
+      const cleanQ = /factpedia/i.test(q) ? "Maharashtra" : q;
+      try {
+        const res = await fetch(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(cleanQ)}&gsrlimit=14&prop=imageinfo&iiprop=url&iiurlwidth=520&format=json&origin=*`);
+        const data = await res.json();
+        const pages = Object.values(data?.query?.pages || {});
+        return pages.map(p => ({
+          title: p.title.replace(/^File:/, "").replace(/\.[^.]+$/, ""),
+          thumb: p.imageinfo?.[0]?.thumburl || p.imageinfo?.[0]?.url,
+          full: p.imageinfo?.[0]?.url,
+          pageUrl: `https://commons.wikimedia.org/wiki/${encodeURIComponent(p.title)}`
+        })).filter(i => i.thumb);
+      } catch { return []; }
+    }
+
+    function highlightTerms(text, query) {
+      let safe = escHtml(text);
+      const terms = query.split(/\s+/).filter(w => w.length > 2).slice(0, 4);
+      terms.forEach(t => {
+        const re = new RegExp(`(${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi");
+        safe = safe.replace(re, "<mark>$1</mark>");
       });
+      return safe;
     }
 
-    function setSerpTab(tab) {
-      currentSerpTab = tab;
-      document.querySelectorAll(".stab").forEach(t => t.classList.toggle("active", t.dataset.tab === tab));
-      const body = document.getElementById("serpBody"), aside = document.getElementById("kpAside");
-      if (tab === "images") { body.classList.add("full-grid"); aside.style.display = "none"; }
-      else { body.classList.remove("full-grid"); aside.style.display = "block"; }
-      renderSerpResults();
-    }
+    function renderSERP() {
+      const mainCol = document.getElementById("serpMainCol");
+      const layout = document.getElementById("serpLayout");
+      const isImages = currentTab === "images";
+      layout.classList.toggle("full-width", isImages);
 
-    function renderSerpResults() {
-      const container = document.getElementById("serpResults");
-
-      if (currentSerpTab === "images") {
-        container.innerHTML = liveImageHits.length ? `<div class="images-grid">${liveImageHits.map(im => `
-          <div class="img-grid-card" onclick="openLightbox('${escAttr(im.full || im.thumb)}', '${escAttr(im.title)}', '${escAttr(im.pageUrl)}')">
-            <img src="${esc(im.thumb)}" loading="lazy" /><div class="img-grid-meta"><div class="img-grid-title">${esc(im.title)}</div><div class="img-grid-src">${esc(im.source)}</div></div>
-          </div>`).join("")}</div>` : `<p style="color:var(--muted);">No images found for "${esc(currentQuery)}".</p>`;
-        return;
-      }
-
-      if (currentSerpTab === "research") {
-        container.innerHTML = liveResearchHits.length ? liveResearchHits.map(p => `
-          <article class="g-result">
-            <div class="g-res-main">
-              <div class="g-site-row"><div class="g-favicon">${esc(p.icon)}</div><div><div class="g-site-name">${esc(p.site)}</div><div class="g-url">${esc(p.url)}</div></div></div>
-              <a class="g-title" href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a>
-              <p class="g-desc">${esc(p.desc)}</p>
+      if (isImages) {
+        document.getElementById("serpRightCol").innerHTML = "";
+        if (!cachedResults.images.length) {
+          mainCol.innerHTML = `<div class="widget-box"><div class="w-sub">No Wikimedia images found for “${escHtml(currentQuery)}”.</div></div>`;
+          return;
+        }
+        mainCol.innerHTML = `<div class="images-grid">${cachedResults.images.map(img => `
+          <div class="img-grid-card" onclick="openLightbox('${safeUrl(img.full)}', '${escHtml(img.title).replace(/'/g, "\\'")}', '${safeUrl(img.pageUrl)}')">
+            <img src="${safeUrl(img.thumb)}" loading="lazy" alt="${escHtml(img.title)}" />
+            <div class="img-grid-meta">
+              <div class="img-grid-title">${escHtml(img.title)}</div>
+              <div class="img-grid-src">commons.wikimedia.org</div>
             </div>
-          </article>`).join("") : `<p style="color:var(--muted);">Searching academic papers & repositories for "${esc(currentQuery)}"...</p>`;
+          </div>
+        `).join("")}</div>`;
         return;
       }
 
-      const wikiMapped = liveWikiHits.map(w => ({ site: `Wikipedia (${w.lang.toUpperCase()})`, url: w.url, title: `${w.title} - Wikipedia`, desc: w.extract, icon: "W", thumb: w.thumb }));
-      const qL = currentQuery.toLowerCase();
-      const socialHits = SOCIAL_PORTALS.filter(s => s[1].toLowerCase().includes(qL) || s[3].includes(qL)).map(s => ({ site: s[1], url: s[0], title: s[1], desc: s[2], icon: s[4] }));
+      let html = cachedResults.widgetsHtml || "";
 
-      let rawList = [];
-      if (currentSerpTab === "all") rawList = [...socialHits, ...wikiMapped.slice(0, 3), ...loadedShardDocs, ...wikiMapped.slice(3), ...liveResearchHits.slice(0, 2)];
-      else if (currentSerpTab === "wiki") rawList = wikiMapped;
-      else if (currentSerpTab === "shards") rawList = loadedShardDocs;
-      else if (currentSerpTab === "social") rawList = SOCIAL_PORTALS.map(s => ({ site: s[1], url: s[0], title: s[1], desc: s[2], icon: s[4] }));
-
-      // Clean Deduplication
-      const seen = new Set();
-      const list = rawList.filter(item => {
-        const key = item.url.replace(/\/$/, "").toLowerCase();
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      });
-
-      let imgStrip = "";
-      if (currentSerpTab === "all" && liveImageHits.length && !isSlowConnection()) {
-        imgStrip = `<div class="img-strip">${liveImageHits.slice(0, 8).map(im => `<div class="img-strip-card" onclick="openLightbox('${escAttr(im.full || im.thumb)}', '${escAttr(im.title)}', '${escAttr(im.pageUrl)}')"><img src="${esc(im.thumb)}" loading="lazy" /><div class="img-strip-cap">${esc(im.title)}</div></div>`).join("")}</div>`;
-      }
-
-      const moreBtn = (shownCount < rankedPids.length && (currentSerpTab === "all" || currentSerpTab === "shards"))
-        ? `<button class="load-more-btn" onclick="loadMoreShards(10)">More results (${(rankedPids.length - shownCount).toLocaleString()} remaining)</button>` : "";
-
-      container.innerHTML = imgStrip + (list.length ? list.map(p => `
-        <article class="g-result">
-          <div class="g-res-main">
-            <div class="g-site-row"><div class="g-favicon">${esc(p.icon)}</div><div><div class="g-site-name">${esc(p.site)}</div><div class="g-url">${esc(p.url)}</div></div></div>
-            <a class="g-title" href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a>
-            <p class="g-desc">${esc(p.desc)}</p>
+      // AI Quick Brief
+      const topWiki = cachedResults.wiki[0];
+      if (currentTab === "all" && topWiki) {
+        html += `<div class="ai-brief-card">
+          <div class="ai-brief-top">
+            <span class="ai-brief-label">⚡ FASTX AI BRIEF</span>
+            <button class="ai-open-btn" onclick="openAIMode('${escHtml(currentQuery).replace(/'/g, "\\'")}')">Open Full AI Studio →</button>
           </div>
-          ${p.thumb && !isSlowConnection() ? `<img class="g-res-thumb" src="${esc(p.thumb)}" loading="lazy" onclick="openLightbox('${escAttr(p.thumb)}', '${escAttr(p.title)}', '${escAttr(p.url)}')" />` : ""}
-        </article>`).join("") : `<p style="color:var(--muted);">No matching results found for "${esc(currentQuery)}".</p>`) + moreBtn;
-    }
+          <p class="ai-brief-text"><strong>${escHtml(topWiki.title)}:</strong> ${escHtml(topWiki.desc)}...</p>
+        </div>`;
+      }
 
-    // =========================================================================
-    // 4. RESEARCH PAPERS (OPENALEX) & CODE (GITHUB)
-    // =========================================================================
-    async function fetchOpenAlexAndGitHub(query, signal) {
-      const core = extractCoreQuery(query);
-      const items = [];
-      try {
-        // OpenAlex (250M+ Free Academic Papers)
-        const oUrl = `https://api.openalex.org/works?search=${encodeURIComponent(core)}&per-page=3`;
-        const oRes = await fetch(oUrl, { signal });
-        if (oRes.ok) {
-          const oData = await oRes.json();
-          for (const w of (oData.results || [])) {
-            items.push({
-              site: "OpenAlex • Academic Research",
-              url: w.doi || w.id,
-              title: `${w.title || core} (${w.publication_year || ""})`,
-              desc: `Scientific paper cited by ${w.cited_by_count || 0} works. Authors: ${(w.authorships || []).map(a => a.author.display_name).slice(0, 3).join(", ")}.`,
-              icon: "OA"
-            });
-          }
+      // Image Strip inside All tab
+      if (currentTab === "all" && cachedResults.images.length) {
+        html += `<div class="img-strip">${cachedResults.images.slice(0, 8).map(img => `
+          <div class="img-strip-card" onclick="openLightbox('${safeUrl(img.full)}', '${escHtml(img.title).replace(/'/g, "\\'")}', '${safeUrl(img.pageUrl)}')">
+            <img src="${safeUrl(img.thumb)}" loading="lazy" alt="${escHtml(img.title)}" />
+            <div class="img-strip-cap">${escHtml(img.title)}</div>
+          </div>
+        `).join("")}</div>`;
+      }
+
+      let list = [];
+      if (currentTab === "all") list = [...cachedResults.shards, ...cachedResults.wiki];
+      else if (currentTab === "shards") list = cachedResults.shards;
+      else if (currentTab === "wiki") list = cachedResults.wiki;
+
+      if (!list.length) {
+        html += `<div class="widget-box"><div class="w-sub">No matching ${escHtml(currentTab)} results found for “${escHtml(currentQuery)}”. Try switching tabs or Ask AI.</div></div>`;
+      } else {
+        html += list.map(renderResultCard).join("");
+        if (currentTab !== "shards" && cachedResults.wiki.length >= 10) {
+          html += `<button class="load-more-btn" onclick="loadMoreWiki()">Load More Results</button>`;
         }
-      } catch (_) {}
+      }
+      mainCol.innerHTML = html;
+    }
 
+    function renderResultCard(r) {
+      const saved = isBookmarked(r.url);
+      const badgeClass = r.source === "SHARD" || r.source === "PORTAL" ? "shard" : "wiki";
+      const letter = (r.domain || "F")[0].toUpperCase();
+      return `<article class="res-card">
+        <div class="res-main">
+          <div class="res-meta-row">
+            <div class="res-fav">${escHtml(letter)}</div>
+            <div style="min-width:0;">
+              <div class="res-domain">${escHtml(r.domain)}</div>
+              <div class="res-url">${escHtml(r.url)}</div>
+            </div>
+            <span class="src-badge ${badgeClass}">${escHtml(r.source)}</span>
+          </div>
+          <a class="res-title" href="${safeUrl(r.url)}" target="_blank" rel="noopener">${escHtml(r.title)}</a>
+          <p class="res-snip">${highlightTerms(r.desc, currentQuery)}</p>
+          <div class="res-actions">
+            <button class="mini-act-btn ${saved ? "saved" : ""}" onclick='toggleBookmark(${JSON.stringify({title: r.title, url: r.url, domain: r.domain}).replace(/'/g, "&#39;")}, this)'>
+              ${saved ? "★ Saved" : "☆ Save"}
+            </button>
+            <button class="mini-act-btn" onclick="openAIMode('${escHtml(r.title).replace(/'/g, "\\'")}')">⚡ Ask AI</button>
+          </div>
+        </div>
+      </article>`;
+    }
+
+    async function loadMoreWiki() {
+      wikiOffset += 10;
+      const more = await fetchWikiSearch(currentQuery, cachedResults.wikiLang || "en", wikiOffset);
+      if (more.length) {
+        cachedResults.wiki = [...cachedResults.wiki, ...more];
+        renderSERP();
+      }
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      updateTabUI();
+      renderSERP();
+      if (tab !== "images" && cachedResults.wiki.length) {
+        loadKnowledgePanel(cachedResults.wiki[0].title, cachedResults.wikiLang || "en");
+      }
+    }
+
+    function updateTabUI() {
+      document.querySelectorAll(".stab").forEach(b => {
+        if (b.dataset.tab) b.classList.toggle("active", b.dataset.tab === currentTab);
+      });
+    }
+
+    /* ==========================================================================
+       7. MULTILINGUAL KNOWLEDGE PANEL (EN / मराठी / हिन्दी)
+       ========================================================================== */
+    async function loadKnowledgePanel(title, lang = "en") {
+      const col = document.getElementById("serpRightCol");
       try {
-        // GitHub Public Repository API
-        const gUrl = `https://api.github.com/search/repositories?q=${encodeURIComponent(core)}&per_page=2`;
-        const gRes = await fetch(gUrl, { signal });
-        if (gRes.ok) {
-          const gData = await gRes.json();
-          for (const r of (gData.items || [])) {
-            items.push({
-              site: "GitHub Repository",
-              url: r.html_url,
-              title: `${r.full_name} ★ ${r.stargazers_count}`,
-              desc: r.description || `Open-source software repository built with ${r.language || "Code"}.`,
-              icon: "G"
-            });
-          }
-        }
-      } catch (_) {}
+        const res = await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`);
+        if (!res.ok) { col.innerHTML = ""; return; }
+        const data = await res.json();
+        const imgUrl = data.thumbnail?.source || "";
+        const fullImg = data.originalimage?.source || imgUrl;
+        const pageLink = data.content_urls?.desktop?.page || `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(title)}`;
 
-      liveResearchHits = items;
+        col.innerHTML = `<div class="kp-card">
+          ${imgUrl ? `<img class="kp-cover" src="${safeUrl(imgUrl)}" alt="${escHtml(data.title)}" onclick="openLightbox('${safeUrl(fullImg)}', '${escHtml(data.title).replace(/'/g, "\\'")}', '${safeUrl(pageLink)}')" />` : ""}
+          <div class="kp-body">
+            <h3 class="kp-title">${escHtml(data.title)}</h3>
+            <div class="kp-sub">${escHtml(data.description || "Encyclopedia Entity")}</div>
+            <div class="kp-langs">
+              <button class="kp-lang-btn ${lang === "en" ? "active" : ""}" onclick="switchKPLang('${escHtml(title).replace(/'/g, "\\'")}', 'en', '${escHtml(data.title).replace(/'/g, "\\'")}')">English</button>
+              <button class="kp-lang-btn ${lang === "mr" ? "active" : ""}" onclick="switchKPLang('${escHtml(title).replace(/'/g, "\\'")}', 'mr', '${escHtml(data.title).replace(/'/g, "\\'")}')">मराठी</button>
+              <button class="kp-lang-btn ${lang === "hi" ? "active" : ""}" onclick="switchKPLang('${escHtml(title).replace(/'/g, "\\'")}', 'hi', '${escHtml(data.title).replace(/'/g, "\\'")}')">हिन्दी</button>
+            </div>
+            <p class="kp-desc">${escHtml(data.extract || "")}</p>
+            <a class="ai-open-btn" style="text-decoration:none; display:inline-block;" href="${safeUrl(pageLink)}" target="_blank" rel="noopener">Read Full Article ↗</a>
+          </div>
+        </div>`;
+      } catch { col.innerHTML = ""; }
     }
 
-    // =========================================================================
-    // 5. INSTANT WIDGETS (Calc, Units, Currency, Weather, Dictionary)
-    // =========================================================================
-    const WMO = { 0:"Clear ☀️", 1:"Mostly Clear 🌤️", 2:"Partly Cloudy ⛅", 3:"Overcast ☁️", 45:"Foggy 🌫️", 51:"Drizzle 🌦️", 61:"Light Rain 🌧️", 63:"Moderate Rain 🌧️", 65:"Heavy Rain ⛈️", 95:"Thunderstorm ⛈️" };
-    const MR_CITY = { "पुणे":"Pune", "मुंबई":"Mumbai", "नागपूर":"Nagpur", "नाशिक":"Nashik", "कोल्हापूर":"Kolhapur", "सातारा":"Satara", "दिल्ली":"Delhi" };
-    const CURR_SET = new Set(["USD","INR","EUR","GBP","JPY","AUD","CAD","CHF","CNY","SGD","HKD","NZD","SEK","NOK","KRW","ZAR","BRL","MXN","THB","MYR","IDR","PHP","TRY","PLN","DKK","AED"]);
-
-    async function runInstantWidgets(q) {
-      const area = document.getElementById("instantWidgetArea"); area.innerHTML = "";
-      const c = q.trim(), mc = c.replace(/,/g, "");
-
-      // 1) Calculator
-      if (/^[0-9+\-*/().%\s]+$/.test(mc) && /[+\-*/%]/.test(mc)) {
-        try { const v = Function(`"use strict"; return (${mc})`)(); if (isFinite(v)) { area.innerHTML = `<div class="widget-card"><div class="w-sub">${esc(c)} =</div><div class="w-big">${v.toLocaleString("en-IN")}</div></div>`; return; } } catch (_) {}
-      }
-
-      // 2) Unit Converter
-      const um = c.match(/^([\d.]+)\s*(km|m|cm|mile|miles|kg|g|lb|lbs|c|f)\s+(?:to|in)\s+(km|m|cm|mile|miles|kg|g|lb|lbs|c|f)$/i);
-      if (um) {
-        const n = parseFloat(um[1]), f = um[2].toLowerCase().replace(/s$/,""), t = um[3].toLowerCase().replace(/s$/,"");
-        let out = null;
-        if (f==="km"&&t==="mile") out=n*0.621371; else if (f==="mile"&&t==="km") out=n*1.60934;
-        else if (f==="m"&&t==="cm") out=n*100; else if (f==="cm"&&t==="m") out=n/100;
-        else if (f==="kg"&&t==="lb") out=n*2.20462; else if (f==="lb"&&t==="kg") out=n*0.453592;
-        else if (f==="kg"&&t==="g") out=n*1000; else if (f==="g"&&t==="kg") out=n/1000;
-        else if (f==="c"&&t==="f") out=(n*9/5)+32; else if (f==="f"&&t==="c") out=(n-32)*5/9;
-        if (out !== null) { area.innerHTML = `<div class="widget-card"><div class="w-sub">Unit Conversion</div><div class="w-big">${n} ${f} = ${out.toFixed(2)} ${t}</div></div>`; return; }
-      }
-
-      // 3) Currency Converter
-      const cm = c.match(/^(?:([\d.,]+)\s+)?([a-zA-Z]{3})\s+(?:to|in)\s+([a-zA-Z]{3})$/i);
-      if (cm && CURR_SET.has(cm[2].toUpperCase()) && CURR_SET.has(cm[3].toUpperCase())) {
-        const amt = parseFloat((cm[1] || "1").replace(/,/g, "")) || 1, f = cm[2].toUpperCase(), t = cm[3].toUpperCase();
-        try {
-          const r = await fetch(`https://api.frankfurter.dev/v1/latest?base=${f}&symbols=${t}`);
-          if (r.ok) { const d = await r.json(), rate = d.rates?.[t]; if (rate) {
-            area.innerHTML = `<div class="widget-card"><div class="w-sub" id="cS">${amt} ${f} equals</div><div class="w-big" id="cB">${(amt*rate).toFixed(2)} ${t}</div><div class="w-sub">Rate date: ${esc(d.date)}</div><div class="curr-row"><input type="number" value="${amt}" style="width:110px;" oninput="document.getElementById('cB').textContent=(parseFloat(this.value||0)*${rate}).toFixed(2)+' ${t}'; document.getElementById('cS').textContent=(this.value||0)+' ${f} equals';" /><span>1 ${f} = ${rate} ${t}</span></div></div>`; return;
-          }}
-        } catch (_) {}
-      }
-
-      // 4) Weather (With Official Open-Meteo Attribution)
-      const wm = c.match(/^(?:weather\s+(?:in\s+)?(.+)|(.+?)\s+(?:weather|हवामान|मौसम))$/i);
-      if (wm) {
-        let city = (wm[1] || wm[2] || "").trim(); city = MR_CITY[city] || city;
-        try {
-          const g = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`)).json();
-          const loc = g.results?.[0];
-          if (loc) {
-            const fc = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto`)).json();
-            area.innerHTML = `<div class="widget-card"><div class="w-top"><div><div style="font-weight:600;">${esc(loc.name)}, ${esc(loc.country||"")}</div><div class="w-big">${Math.round(fc.current.temperature_2m)}°C</div><div class="w-sub">${WMO[fc.current.weather_code]||"Weather"}</div></div><div style="text-align:right;font-size:0.84rem;color:var(--muted);"><div>High: ${Math.round(fc.daily.temperature_2m_max[0])}°C • Low: ${Math.round(fc.daily.temperature_2m_min[0])}°C</div><div>Humidity: ${fc.current.relative_humidity_2m}%</div><div>Wind: ${fc.current.wind_speed_10m} km/h</div></div></div><div style="font-size:0.72rem; color:var(--muted); margin-top:8px;">Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener" style="color:var(--muted);">Open-Meteo.com</a></div></div>`;
-            return;
-          }
-        } catch (_) {}
-      }
-
-      // 5) Dictionary
-      const dm = c.match(/^(?:define|meaning of|definition of)\s+([a-zA-Z-]+)$/i);
-      if (dm) {
-        try {
-          const r = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(dm[1])}`);
-          if (r.ok) { const e = (await r.json())[0], aud = e.phonetics?.find(p=>p.audio)?.audio||"", m = e.meanings?.[0];
-            area.innerHTML = `<div class="widget-card"><div style="display:flex;justify-content:space-between;align-items:center;"><div><div style="font-size:1.4rem;font-weight:600;">${esc(e.word)}</div><div class="w-sub">${esc(e.phonetic||"")}</div></div>${aud?`<button class="dict-audio" onclick="new Audio('${escAttr(aud)}').play()">🔊 Pronounce</button>`:""}</div>${m?`<div class="dict-pos">${esc(m.partOfSpeech)}</div><div style="font-size:0.9rem;">${esc(m.definitions[0]?.definition||"")}</div>`:""}</div>`;
-          }
-        } catch (_) {}
-      }
-    }
-
-    // =========================================================================
-    // 6. WHOLE WIKIPEDIA, IMAGES & AI MODE
-    // =========================================================================
-    function extractCoreQuery(q) {
-      return q.replace(/^(who is|who was|who invented|what is|when was|where is|tell me about|explain|define|meaning of|weather in)\s+/i, "").replace(/(कोण आहे|काय आहे|माहिती द्या|हवामान|कौन है|क्या है)/g, "").replace(/[?？।!]/g, "").trim() || q;
-    }
-
-    async function queryWholeWikipedia(query, lang, limit = 6, signal = null) {
-      const r = await fetch(`https://${lang}.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(query)}&gsrlimit=${limit}&prop=extracts|pageimages|info&exintro=1&explaintext=1&exsentences=5&piprop=thumbnail&pithumbsize=500&inprop=url&format=json&origin=*`, { signal });
-      if (!r.ok) return [];
-      const pages = Object.values((await r.json())?.query?.pages || {}).sort((a,b)=>(a.index||99)-(b.index||99));
-      return pages.map(p => ({ title: p.title, extract: p.extract||"", thumb: p.thumbnail?.source||"", url: p.fullurl || `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(p.title.replace(/ /g,"_"))}`, lang })).filter(p => p.extract);
-    }
-
-    async function fetchWikipediaSERP(query, lang, signal = null) {
-      const kp = document.getElementById("kpPanel"), core = extractCoreQuery(query);
+    async function switchKPLang(origTitle, targetLang, curTitle) {
+      // Try exact Wikipedia langlinks API so switching EN -> MR finds the exact Marathi article
       try {
-        let hits = await queryWholeWikipedia(core, lang, 6, signal);
-        if (!hits.length && lang !== "en") hits = await queryWholeWikipedia(core, "en", 6, signal);
-        liveWikiHits = hits;
-        if (hits.length) {
-          const top = hits[0], langs = ["en","mr","hi","es","fr","de","ja","ta","bn","ar"];
-          kp.style.display = "block";
-          kp.innerHTML = `${top.thumb && !isSlowConnection() ?`<img class="kp-photo" src="${esc(top.thumb)}" loading="lazy" onclick="openLightbox('${escAttr(top.thumb)}','${escAttr(top.title)}','${escAttr(top.url)}')" />`:""}<div class="kp-inner"><h2 class="kp-h">${esc(top.title)}</h2><div class="kp-sub">Wikipedia (${top.lang.toUpperCase()}) • CC BY-SA 4.0</div><p class="kp-p">${esc(top.extract)}</p><a class="g-title" style="font-size:0.9rem;" href="${esc(top.url)}" target="_blank" rel="noopener">Wikipedia Article ↗</a><div class="kp-langs">${langs.map(lc=>`<button class="kp-lbtn ${lc===top.lang?"active":""}" onclick="executeSearch('${escAttr(query)}','${lc}')">${lc.toUpperCase()}</button>`).join("")}</div></div>`;
-        } else kp.style.display = "none";
-      } catch (_) { kp.style.display = "none"; }
-    }
-
-    async function fetchImages(query, signal = null) {
-      const core = extractCoreQuery(query), col = [], seen = new Set();
-      try {
-        const r = await fetch(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(core)}&gsrlimit=10&prop=imageinfo&iiprop=url|mime&iiurlwidth=480&format=json&origin=*`, { signal });
-        if (r.ok) {
-          for (const p of Object.values((await r.json())?.query?.pages || {})) {
-            const info = p.imageinfo?.[0];
-            if (!info?.thumburl || /pdf|ogg|webm|audio|tiff/i.test(info.mime||"") || seen.has(info.thumburl)) continue;
-            seen.add(info.thumburl);
-            col.push({ title: p.title.replace(/^File:/,"").replace(/\.[^.]+$/,"").replace(/_/g," "), thumb: info.thumburl, full: info.url||info.thumburl, pageUrl: info.descriptionurl||info.url, source: "Wikimedia Commons" });
-          }
-        }
-      } catch (_) {}
-      liveImageHits = col; return col;
-    }
-
-    function pickDirectSentence(fullExtract, rawQ) {
-      const sents = fullExtract.split(/(?<=[.!?।])\s+/).filter(Boolean);
-      if (!sents.length) return fullExtract;
-      if (/\b(when|born|died|date|year|कधी|जन्म|कब)\b/i.test(rawQ)) {
-        const hit = sents.find(s => /\b(1\d{3}|20\d{2})\b/.test(s));
-        if (hit) return hit;
+        const res = await fetch(`https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(origTitle)}&prop=langlinks&lllang=${targetLang}&format=json&origin=*`);
+        const d = await res.json();
+        const pages = Object.values(d?.query?.pages || {});
+        const mapped = pages[0]?.langlinks?.[0]?.["*"] || curTitle;
+        loadKnowledgePanel(mapped, targetLang);
+      } catch {
+        loadKnowledgePanel(curTitle, targetLang);
       }
-      return sents.slice(0, 2).join(" ");
     }
 
-    function handleAISubmit(e) { e.preventDefault(); const q = document.getElementById("aiInput").value.trim(); if (q) openAIMode(q); }
-
+    /* ==========================================================================
+       8. AI STUDIO MODE
+       ========================================================================== */
     async function openAIMode(query) {
-      const q = (query || "Who invented the telephone").trim(); currentQuery = q;
-      const lang = detectLanguage(q), core = extractCoreQuery(q);
-      document.getElementById("aiInput").value = q;
-      document.getElementById("aiLangChip").textContent = `Auto: ${LANG_NAMES[lang]||lang}`;
-      switchScreen("aimode"); saveHistory(`AI: ${q}`, lang);
+      const q = (query || currentQuery || "Chhatrapati Shivaji Maharaj").trim();
+      currentQuery = q;
+      switchScreen("aimode");
+      document.getElementById("aiQueryTitle").textContent = q;
+      const box = document.getElementById("aiStudioContent");
+      box.innerHTML = `<div class="skeleton" style="height:120px;margin-bottom:14px;"></div><div class="skeleton" style="height:180px;"></div>`;
 
-      const dEl = document.getElementById("aiDirectContainer"), iEl = document.getElementById("aiImagesContainer"), cEl = document.getElementById("aiAnswerCard");
-      dEl.innerHTML = `<div class="direct-ans-box"><div class="da-tag">✦ Direct Answer • Whole Wikipedia</div><div style="color:var(--muted);">Searching Wikipedia & Fastx Index...</div></div>`;
-      iEl.innerHTML = ""; cEl.innerHTML = "";
+      const isMr = /[\u0900-\u097F]|factpedia|marathi/i.test(q);
+      const lang = isMr ? "mr" : "en";
+      const [shards, wiki] = await Promise.all([
+        FASTX_ADAPTER.searchLocalShards(q),
+        fetchWikiSearch(q, lang, 0)
+      ]);
 
-      try {
-        let [wikiHits, imgs] = await Promise.all([queryWholeWikipedia(core, lang, 6), fetchImages(core), searchShardsProgressive(core)]);
-        if (!wikiHits.length && lang !== "en") wikiHits = await queryWholeWikipedia(core, "en", 6);
-
-        if (wikiHits.length) {
-          const top = wikiHits[0];
-          dEl.innerHTML = `<div class="direct-ans-box"><div class="da-tag">✦ Direct Answer • Wikipedia (${top.lang.toUpperCase()})</div><p class="da-main">${esc(pickDirectSentence(top.extract, q))}</p><div class="da-sub"><a href="${esc(top.url)}" target="_blank" rel="noopener" style="color:var(--blue);text-decoration:none;font-weight:600;">${esc(top.title)} — Wikipedia ↗</a></div></div>`;
-          const allImgs = [...imgs];
-          if (top.thumb && !allImgs.some(i => i.thumb === top.thumb)) allImgs.unshift({ title: top.title, thumb: top.thumb, full: top.thumb, pageUrl: top.url, source: "Wikipedia" });
-          if (allImgs.length && !isSlowConnection()) iEl.innerHTML = `<div class="img-strip" style="margin-bottom:16px;">${allImgs.slice(0,8).map(im=>`<div class="img-strip-card" onclick="openLightbox('${escAttr(im.full||im.thumb)}','${escAttr(im.title)}','${escAttr(im.pageUrl)}')"><img src="${esc(im.thumb)}" loading="lazy" /><div class="img-strip-cap">${esc(im.title)}</div></div>`).join("")}</div>`;
-
-          const bullets = wikiHits.slice(1, 5).map(w => `<li><strong>${esc(w.title)}:</strong> ${esc(w.extract.split(/(?<=[.!?।])\s+/)[0])}</li>`).join("");
-          const srcCards = [
-            ...wikiHits.slice(0, 3).map(w => `<a class="ai-src-card" href="${esc(w.url)}" target="_blank" rel="noopener"><div class="ai-src-title">${esc(w.title)}</div><div class="ai-src-site">Wikipedia (${w.lang.toUpperCase()})</div></a>`),
-            ...loadedShardDocs.slice(0, 3).map(s => `<a class="ai-src-card" href="${esc(s.url)}" target="_blank" rel="noopener"><div class="ai-src-title">${esc(s.title)}</div><div class="ai-src-site">${esc(s.site)}</div></a>`)
-          ].join("");
-
-          cEl.innerHTML = `
-            <div class="ai-answer"><h3 style="margin:0 0 8px;">${esc(top.title)}</h3><p style="margin:0 0 12px;">${esc(top.extract)}</p>${bullets?`<div style="font-weight:600;">Related Wikipedia Topics:</div><ul style="padding-left:20px;margin:6px 0 12px;">${bullets}</ul>`:""}</div>
-            <div class="ai-sources">${srcCards}</div>
-            <div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:8px;">
-              <button class="kp-lbtn" onclick="executeSearch('${escAttr(q)}')">Open Web + 50k Shards Results →</button>
-              <button class="kp-lbtn" onclick="executeSearch('${escAttr(q)}','mr')">मराठीत पहा</button>
-              <button class="kp-lbtn" onclick="executeSearch('${escAttr(q)}','hi')">हिन्दी में देखें</button>
-            </div>`;
-        } else {
-          dEl.innerHTML = `<div class="direct-ans-box"><p class="da-main">No direct Wikipedia match found for "${esc(q)}".</p></div>`;
-        }
-      } catch (_) {
-        dEl.innerHTML = `<div class="direct-ans-box"><p class="da-main">Connect to internet for AI Mode answers.</p></div>`;
+      let summaryText = "";
+      if (wiki.length) {
+        try {
+          const r = await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(wiki[0].title)}`);
+          if (r.ok) { const d = await r.json(); summaryText = d.extract || ""; }
+        } catch {}
       }
+
+      const sources = [...shards, ...wiki].slice(0, 4);
+      const sentences = summaryText ? summaryText.split(/(?<=[.।])\s+/).filter(Boolean) : [];
+      const direct = sentences[0] || (wiki[0]?.desc ? `${wiki[0].title}: ${wiki[0].desc}` : `No direct synthesis available for "${q}".`);
+
+      box.innerHTML = `
+        <div class="ai-direct-card">
+          <div class="w-kicker">DIRECT ANSWER</div>
+          <div style="font-size:1.08rem; font-weight:600; line-height:1.5;">${escHtml(direct)}</div>
+        </div>
+        <div class="ai-synth-card">
+          <div class="w-kicker">DETAILED SYNTHESIS &amp; CONTEXT</div>
+          <div class="ai-synth-body">
+            ${sentences.length > 1 ? `<ul>${sentences.slice(1, 5).map(s => `<li>${escHtml(s)}</li>`).join("")}</ul>` : `<p>${escHtml(wiki.map(w => w.desc).slice(0,2).join(" "))}</p>`}
+          </div>
+          <div class="w-kicker" style="margin-top:18px;">VERIFIED SOURCES (${sources.length})</div>
+          <div class="ai-sources-grid">
+            ${sources.map((s, idx) => `
+              <a class="ai-src-card" href="${safeUrl(s.url)}" target="_blank" rel="noopener">
+                <div class="ai-src-t">[${idx+1}] ${escHtml(s.title)}</div>
+                <div class="ai-src-u">${escHtml(s.domain)}</div>
+              </a>
+            `).join("")}
+          </div>
+        </div>
+      `;
     }
 
-    // =========================================================================
-    // 7. DISCOVER FEED (AUTOMATED NEWS / WIKIPEDIA), AUTOCOMPLETE & MODALS
-    // =========================================================================
+    function handleAIFollowup(e) {
+      e.preventDefault();
+      const inp = document.getElementById("aiFollowInput");
+      const val = inp.value.trim();
+      if (!val) return;
+      inp.value = "";
+      openAIMode(val);
+    }
+
+    /* ==========================================================================
+       9. HOME TELEMETRY & DISCOVER FEED
+       ========================================================================== */
+    async function loadHomeWidgets() {
+      // Pune Weather
+      try {
+        const w = await fetch("https://api.open-meteo.com/v1/forecast?latitude=18.5204&longitude=73.8567&current=temperature_2m,weather_code,wind_speed_10m&timezone=auto");
+        const d = await w.json();
+        const c = d.current;
+        document.getElementById("bentoWeatherTemp").textContent = `${Math.round(c.temperature_2m)}°C`;
+        document.getElementById("bentoWeatherSub").textContent = `${WMO_DESC[c.weather_code] || "Clear"} · Wind ${c.wind_speed_10m} km/h`;
+      } catch {}
+
+      // USD to INR
+      try {
+        const fx = await fetch("https://open.er-api.com/v6/latest/USD");
+        const d = await fx.json();
+        if (d?.rates?.INR) {
+          document.getElementById("bentoFxVal").textContent = `₹ ${d.rates.INR.toFixed(2)}`;
+        }
+      } catch {}
+    }
+
     async function loadDiscoverFeed() {
-      const feed = document.getElementById("discoverFeed"), now = new Date();
-      document.getElementById("todayLabel").textContent = now.toDateString();
+      const feed = document.getElementById("discoverFeed");
+      const d = new Date();
+      document.getElementById("todayLabel").textContent = d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
 
-      // 1) Try loading live news.json (Updated by GitHub Actions!)
+      const fallbackCards = [
+        { cat: "FEATURED", title: "Chhatrapati Shivaji Maharaj", snip: "Founder of the Maratha Empire and pioneer of progressive administration and naval defense.", img: "" },
+        { cat: "SCIENCE", title: "Quantum computing", snip: "Next-generation computation harnessing superposition and entanglement.", img: "" },
+        { cat: "EXPLORE", title: "Sahyadri (Western Ghats)", snip: "UNESCO biodiversity hotspot stretching across western India.", img: "" }
+      ];
+
       try {
-        const nRes = await fetch(`${SHARD_CDN}/news.json`, { cache: "no-cache" });
-        if (nRes.ok) {
-          const newsItems = await nRes.json();
-          if (newsItems && newsItems.length) {
-            feed.innerHTML = newsItems.slice(0, 6).map(it => `
-              <div class="feed-card" onclick="window.open('${escAttr(it.url)}','_blank')">
-                ${it.img && !isSlowConnection() ? `<img class="feed-img" src="${esc(it.img)}" loading="lazy" />` : ""}
-                <div class="feed-body">
-                  <div class="feed-title">${esc(it.title)}</div>
-                  <div class="feed-meta"><span>${esc(it.source || "News")}</span><span>• ${esc(it.time || "Today")}</span></div>
-                </div>
-              </div>`).join("");
-            return;
-          }
-        }
-      } catch (_) {}
-
-      // 2) Fallback to Wikipedia Featured Feed
-      try {
-        const y = now.getUTCFullYear(), m = String(now.getUTCMonth()+1).padStart(2,"0"), d = String(now.getUTCDate()).padStart(2,"0");
-        const res = await fetch(`https://en.wikipedia.org/api/rest_v1/feed/featured/${y}/${m}/${d}`);
-        if (res.ok) {
-          const data = await res.json(), items = [];
-          if (data.tfa) items.push({ title: data.tfa.titles?.normalized || data.tfa.title, img: data.tfa.thumbnail?.source, url: data.tfa.content_urls?.desktop?.page, src: "Wikipedia Featured" });
-          for (const a of (data.mostread?.articles || []).filter(x => x.thumbnail && x.titles?.normalized !== "Main Page").slice(0, 5)) items.push({ title: `${a.titles.normalized}${a.description?": "+a.description:""}`, img: a.thumbnail.source, url: a.content_urls?.desktop?.page, src: "Trending on Wikipedia" });
-          if (items.length) {
-            feed.innerHTML = items.map(it=>`<div class="feed-card" onclick="window.open('${escAttr(it.url)}','_blank')">${it.img && !isSlowConnection() ?`<img class="feed-img" src="${esc(it.img)}" loading="lazy" />`:""}<div class="feed-body"><div class="feed-title">${esc(it.title)}</div><div class="feed-meta"><span>W</span><span>${esc(it.src)}</span></div></div></div>`).join("");
-            return;
-          }
-        }
-      } catch (_) {}
-
-      feed.innerHTML = `<div class="feed-card" onclick="executeSearch('factpedia')"><div class="feed-body" style="padding-top:12px;"><div class="feed-title">Factpedia: १,१६२ मराठी लेख आणि ४९,५४० वेबपेजेस शोधा</div></div></div>`;
-    }
-
-    function onTypeAC(inputId, acId) {
-      const val = document.getElementById(inputId).value.trim().toLowerCase(), box = document.getElementById(acId);
-      if (val.length < 2) { box.style.display = "none"; return; }
-      const hist = JSON.parse(localStorage.getItem("fastx_hist")||"[]").map(x => ({ t: x.q.replace(/^AI:\s*/,""), s: "Recent" }));
-      const pool = [...hist, ...QUICK_SUGGESTIONS.map(t => ({ t, s: "Suggested" })), ...SOCIAL_PORTALS.map(p => ({ t: p[1], s: "Portal" }))];
-      const seen = new Set(), hits = [];
-      for (const item of pool) {
-        if (item.t.toLowerCase().includes(val) && !seen.has(item.t.toLowerCase())) {
-          seen.add(item.t.toLowerCase()); hits.push(item); if (hits.length >= 6) break;
-        }
+        const yyyy = d.getUTCFullYear();
+        const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
+        const dd = String(d.getUTCDate()).padStart(2, "0");
+        const r = await fetch(`https://en.wikipedia.org/api/rest_v1/feed/featured/${yyyy}/${mm}/${dd}`);
+        if (!r.ok) throw new Error("No feed");
+        const data = await r.json();
+        const items = [];
+        if (data.tfa) items.push({ cat: "FEATURED ARTICLE", title: data.tfa.normalizedtitle || data.tfa.title, snip: data.tfa.extract, img: data.tfa.thumbnail?.source || "" });
+        (data.mostread?.articles || []).slice(0, 5).forEach(a => {
+          items.push({ cat: "TRENDING", title: a.normalizedtitle || a.title, snip: a.extract || a.description || "", img: a.thumbnail?.source || "" });
+        });
+        renderFeedCards(items.length ? items : fallbackCards);
+      } catch {
+        renderFeedCards(fallbackCards);
       }
-      if (!hits.length) { box.style.display = "none"; return; }
-      box.innerHTML = hits.map(h => `<div class="ac-row" onclick="executeSearch('${escAttr(h.t)}')"><span>${esc(h.t)}</span><span class="sub">${esc(h.s)}</span></div>`).join("");
-      box.style.display = "block";
     }
 
-    function registerPWA() {
-      if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
-      window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredPrompt = e; document.getElementById("installBtn").style.display = "inline-block"; });
+    function renderFeedCards(items) {
+      document.getElementById("discoverFeed").innerHTML = items.map(it => `
+        <article class="feed-card" onclick="executeSearch('${escHtml(it.title).replace(/'/g, "\\'")}')">
+          ${it.img ? `<img class="feed-thumb" src="${safeUrl(it.img)}" loading="lazy" alt="${escHtml(it.title)}" />` : ""}
+          <div class="feed-body">
+            <div class="feed-cat">${escHtml(it.cat)}</div>
+            <h3 class="feed-title">${escHtml(it.title)}</h3>
+            <p class="feed-snip">${escHtml(it.snip)}</p>
+          </div>
+        </article>
+      `).join("");
     }
-    async function installPWA() { if (!deferredPrompt) return; deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; document.getElementById("installBtn").style.display = "none"; }
-    function startVoice(id, isAI = false) { const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return alert("Use Chrome/Edge for Voice Search"); const r = new SR(); r.onresult = e => { const t = e.results[0][0].transcript; document.getElementById(id).value = t; isAI ? openAIMode(t) : executeSearch(t); }; r.start(); }
 
-    function openLightbox(u, c, s) { document.getElementById("lbImg").src = u; document.getElementById("lbCap").textContent = c; document.getElementById("lbSource").href = s || u; document.getElementById("lightbox").classList.add("open"); }
-    function closeLightbox(e) { if (!e || e.target.id === "lightbox" || e.target.tagName === "BUTTON") document.getElementById("lightbox").classList.remove("open"); }
+    /* ==========================================================================
+       10. VOICE, BOOKMARKS, HISTORY, LIGHTBOX & SHORTCUTS
+       ========================================================================== */
+    function startVoice(inputId, btnId) {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { alert("Voice search is not supported in this browser."); return; }
+      const rec = new SR();
+      const btn = document.getElementById(btnId);
+      btn.classList.add("listening");
+      rec.lang = "en-IN";
+      rec.onresult = (e) => {
+        const text = e.results[0][0].transcript;
+        document.getElementById(inputId).value = text;
+        executeSearch(text);
+      };
+      rec.onend = () => btn.classList.remove("listening");
+      rec.onerror = () => btn.classList.remove("listening");
+      rec.start();
+    }
 
+    function saveHistory(q) {
+      let hist = JSON.parse(localStorage.getItem("fastx_history") || "[]");
+      hist = [q, ...hist.filter(x => x !== q)].slice(0, 20);
+      localStorage.setItem("fastx_history", JSON.stringify(hist));
+    }
+
+    function getBookmarks() { return JSON.parse(localStorage.getItem("fastx_bookmarks") || "[]"); }
+    function isBookmarked(url) { return getBookmarks().some(b => b.url === url); }
+
+    function toggleBookmark(item, btn) {
+      let list = getBookmarks();
+      if (list.some(b => b.url === item.url)) {
+        list = list.filter(b => b.url !== item.url);
+        btn.classList.remove("saved"); btn.textContent = "☆ Save";
+      } else {
+        list = [item, ...list].slice(0, 50);
+        btn.classList.add("saved"); btn.textContent = "★ Saved";
+      }
+      localStorage.setItem("fastx_bookmarks", JSON.stringify(list));
+    }
+
+    function renderActivity() {
+      const bms = getBookmarks();
+      const hist = JSON.parse(localStorage.getItem("fastx_history") || "[]");
+      document.getElementById("bookmarksList").innerHTML = bms.length
+        ? bms.map(b => `<div class="list-row" onclick="window.open('${safeUrl(b.url)}', '_blank')">
+            <div><div style="font-weight:600;">${escHtml(b.title)}</div><div style="font-size:0.76rem;color:var(--muted);">${escHtml(b.domain)}</div></div>
+            <span style="color:var(--accent);">↗</span>
+          </div>`).join("")
+        : `<div class="w-sub">No saved links yet. Tap ☆ Save on any result.</div>`;
+
+      document.getElementById("historyList").innerHTML = hist.length
+        ? hist.map(h => `<div class="list-row" onclick="executeSearch('${escHtml(h).replace(/'/g, "\\'")}')">
+            <span>${escHtml(h)}</span><span style="color:var(--muted);">Search →</span>
+          </div>`).join("")
+        : `<div class="w-sub">Your search history is empty.</div>`;
+    }
+
+    function clearAllHistory() {
+      localStorage.removeItem("fastx_history");
+      renderActivity();
+    }
+
+    function openLightbox(src, cap, link) {
+      document.getElementById("lbImg").src = src;
+      document.getElementById("lbCap").textContent = cap;
+      document.getElementById("lbLink").href = link || src;
+      document.getElementById("lightboxModal").classList.add("open");
+    }
+    function closeLightbox() { document.getElementById("lightboxModal").classList.remove("open"); }
     function showLegalModal() { document.getElementById("legalModal").classList.add("open"); }
-    function closeLegalModal(e) { if (!e || e.target.id === "legalModal" || e.target.tagName === "BUTTON") document.getElementById("legalModal").classList.remove("open"); }
+    function closeLegalModal() { document.getElementById("legalModal").classList.remove("open"); }
 
-    function saveHistory(q, l) { const a = JSON.parse(localStorage.getItem("fastx_hist")||"[]").filter(x=>x.q!==q); a.unshift({q,l,t:new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}); localStorage.setItem("fastx_hist", JSON.stringify(a.slice(0,30))); }
-    function renderActivity() { const a = JSON.parse(localStorage.getItem("fastx_hist")||"[]"), el = document.getElementById("activityList"); el.innerHTML = a.length ? a.map(i=>`<div class="list-card" onclick="executeSearch('${escAttr(i.q.replace(/^AI:\s*/,""))}')"><div><div style="font-weight:500;">${esc(i.q)}</div><div style="font-size:0.78rem;color:var(--muted);">${LANG_NAMES[i.l]||i.l}</div></div><span style="font-size:0.78rem;color:var(--muted);">${esc(i.t)}</span></div>`).join("") : `<div style="color:var(--muted);">No activity yet.</div>`; }
-    function clearHistory() { localStorage.removeItem("fastx_hist"); renderActivity(); }
+    // Keyboard shortcuts: "/" focuses search, "Escape" closes modals
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "/" && document.activeElement.tagName !== "INPUT") {
+        e.preventDefault();
+        const isSerp = document.getElementById("screen-search").classList.contains("active");
+        document.getElementById(isSerp ? "serpInput" : "homeInput").focus();
+      } else if (e.key === "Escape") {
+        closeLightbox(); closeLegalModal();
+        document.querySelectorAll(".ac-panel").forEach(p => p.classList.remove("open"));
+      }
+    });
 
-    function renderNotifications() {
-      const ok = shardDomains !== null;
-      document.getElementById("notifList").innerHTML = `
-        <div class="list-card" onclick="switchScreen('home')"><div><div style="font-weight:600;">Fastx Shards: ${ok ? Number(shardMeta.total_pages).toLocaleString() + " Pages Connected!" : "Connecting..."}</div><div style="font-size:0.84rem;color:var(--muted);">Repo: shravan-info/fastx-data@v1 • 1,890 Websites (Streaming Mode)</div></div><span class="mini-badge ${ok?"live":""}">${ok?"Live":"Loading"}</span></div>
-        <div class="list-card" onclick="setSerpTab('research')"><div><div style="font-weight:600;">OpenAlex & GitHub Integrated</div><div style="font-size:0.84rem;color:var(--muted);">Search 250M+ scientific research papers & code repositories.</div></div><span class="mini-badge live">New</span></div>
-        <div class="list-card" onclick="openAIMode('ISRO')"><div><div style="font-weight:600;">AI Mode + Whole Wikipedia + Images</div><div style="font-size:0.84rem;color:var(--muted);">Direct Answers + Open-Meteo Weather Attribution.</div></div><span class="mini-badge live">Active</span></div>`;
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".search-dock") && !e.target.closest(".serp-omni")) {
+        document.querySelectorAll(".ac-panel").forEach(p => p.classList.remove("open"));
+      }
+    });
+
+    // PWA Install Hook
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault(); deferredPrompt = e;
+      document.getElementById("installBtn").style.display = "inline-block";
+    });
+    async function installPWA() {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      document.getElementById("installBtn").style.display = "none";
     }
-    function esc(s) { return String(s).replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m])); }
-    function escAttr(s) { return String(s).replace(/['"\\]/g, ""); }
-    document.addEventListener("click", e => { if (!e.target.closest(".search-wrap")) { document.getElementById("homeAC").style.display="none"; document.getElementById("serpAC").style.display="none"; } });
 
-    initShards();
-    renderNotifications();
+    /* INIT */
+    initTheme();
+    FASTX_ADAPTER.loadStats();
+    loadHomeWidgets();
     loadDiscoverFeed();
-    registerPWA();
-    fetch("https://api.open-meteo.com/v1/forecast?latitude=18.5204&longitude=73.8567&current=temperature_2m&timezone=auto").then(r=>r.json()).then(d=>{document.getElementById("homeWeatherTemp").textContent=`${Math.round(d.current.temperature_2m)}°C • Pune`;}).catch(()=>{});
   </script>
-  <script src="q.js"></script>
-</body>
-</html>
 </body>
 </html>
