@@ -1,0 +1,12 @@
+{
+  "name": "Fastx — Pro Hybrid Web & Shard Search",
+  "short_name": "Fastx",
+  "description": "Fastx is a zero-cost hybrid search engine: a static 49,540-page shard index plus live Wikipedia, Wikimedia, news, code and weather answers.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "lang": "en"
+}

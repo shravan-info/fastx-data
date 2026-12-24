@@ -1,1 +1,11 @@
-{"total_pages": 49540, "docs_per_file": 100, "total_words": 133630}
+{
+  "totalDocs": 49540,
+  "total_pages": 49540,
+  "totalDomains": 1945,
+  "docShardSize": 100,
+  "docs_per_file": 100,
+  "docsPerFolder": 100,
+  "idxHashLen": 3,
+  "idxMethod": "fnv1a",
+  "total_words": 133630
+}
